@@ -37,21 +37,51 @@ npm run lint
 npm run build
 ```
 
-## الاستضافة على Hostinger
+## النشر على Hostinger
 
-محتاج VPS عليه Docker Manager. الملف المستخدم هو `docker-compose.yml`.
+كل push على `main` بيتنشر تلقائيًا على الـ VPS عن طريق GitHub Actions (`.github/workflows/ci-cd.yml`):
 
-Hostinger ما بيبنيش الـ images، فلازم تتبني وتترفع على registry (زي GitHub Container Registry) قبل الـ deploy. لكل جزء من `store` و`admin` و`server`:
+1. **فحص:** `typecheck` و`lint` لكل جزء.
+2. **تجربة:** بناء الـ images وتشغيل المشروع كله في Docker، والتأكد إن المتجر والـ API وقاعدة البيانات شغالين.
+3. **نشر:** رفع الـ images على GitHub Container Registry، وتشغيل النسخة الجديدة على الـ VPS بـ `deploy/deploy.sh`.
+4. **تأكيد:** فحص الموقع الحقيقي من بره بعد النشر.
+
+لو أي خطوة فشلت، النشر بيقف. ولو النسخة الجديدة ما اشتغلتش على السيرفر، النسخة اللي قبلها بترجع لوحدها. الـ pull request بيعمل الفحص والتجربة بس. تعديل ملفات `.md` لوحدها ما بيعملش نشر.
+
+الـ rollback بيرجّع الكود، مش قاعدة البيانات.
+
+### على السيرفر
+
+كل حاجة في `/docker/butcher-shop`. Caddy هو الوحيد المفتوح على الإنترنت (80 و443)، وبيطلّع شهادات HTTPS ويجددها لوحده.
+
+الباسوردات اتولدت على السيرفر في أول نشر، وموجودة في `.env` هناك بس. الـ admin بيطلب اسم المستخدم `admin` وباسورد، ولعرضه:
 
 ```bash
-docker build --platform linux/amd64 --push -t ghcr.io/USERNAME/butcher-shop-store:latest ./store
+ssh -i ~/.ssh/butcher_shop_deploy root@VPS_HOST "grep ^ADMIN_PASSWORD= /docker/butcher-shop/.env"
 ```
 
-بعدها في Docker Manager:
+الـ logs بتاعة التطبيق في Docker Manager على hPanel، أو:
 
-1. أضف محتوى `docker-compose.yml`، أو الرابط المباشر للملف.
-2. أضف الـ environment variables الموجودة في `.env.example`. المطلوب منها `POSTGRES_PASSWORD` و`IMAGE_PREFIX`.
+```bash
+ssh -i ~/.ssh/butcher_shop_deploy root@VPS_HOST "cd /docker/butcher-shop && docker compose logs --tail 100"
+```
 
-المتجر بيفتح على port 80 والـ admin على 8080. السيرفر وقاعدة البيانات مش مفتوحين على الإنترنت.
+### إعدادات GitHub
 
-قبل الإطلاق الفعلي لازم دومين و HTTPS، وتسجيل دخول للـ admin.
+في environment اسمه `production`:
+
+| الاسم | النوع | القيمة |
+| --- | --- | --- |
+| `VPS_SSH_KEY` | secret | المفتاح اللي GitHub بيدخل بيه على السيرفر |
+| `VPS_HOST` | variable | عنوان السيرفر |
+| `VPS_KNOWN_HOSTS` | variable | بصمة السيرفر، ناتج `ssh-keyscan` |
+| `STORE_DOMAIN` | variable | دومين المتجر |
+| `ADMIN_DOMAIN` | variable | دومين الـ admin |
+
+### تغيير الدومين
+
+1. وجّه الدومين الجديد للـ VPS بـ A record.
+2. غيّر `STORE_DOMAIN` و`ADMIN_DOMAIN` في GitHub.
+3. شغّل الـ workflow من تاب Actions.
+
+قبل الإطلاق الفعلي لازم تسجيل دخول حقيقي للـ admin، وحماية الـ API بتاعته: الباسورد الحالي على صفحة الـ admin بس، و`/api` مفتوح من المتجر.

@@ -1,0 +1,138 @@
+# Pull request: checks the code and tests the whole app in Docker.
+# Push to main: the same, then deploys to the Hostinger VPS.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+
+# Deploys never overlap. In a pull request a new push cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  check:
+    name: Check ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [store, admin, server]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+  images:
+    name: Build and test images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
+      # Throwaway values: this copy of the app only lives during the test.
+      STORE_DOMAIN: localhost
+      ADMIN_DOMAIN: admin.localhost
+      POSTGRES_PASSWORD: ci_only
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: |
+          hash=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext ci_only)
+          echo "ADMIN_PASSWORD_HASH=$hash" >> "$GITHUB_ENV"
+          ADMIN_PASSWORD_HASH=$hash docker compose build
+
+      - name: Start the app and test it
+        run: |
+          docker compose up --detach --wait --wait-timeout 120
+          ./deploy/smoke-test.sh localhost admin.localhost --insecure
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs --tail 100
+
+      - name: Push the images
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker compose push store admin server
+
+  deploy:
+    name: Deploy to Hostinger
+    needs: [check, images]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: https://${{ vars.STORE_DOMAIN }}
+    env:
+      STORE_DOMAIN: ${{ vars.STORE_DOMAIN }}
+      ADMIN_DOMAIN: ${{ vars.ADMIN_DOMAIN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up SSH
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ vars.VPS_KNOWN_HOSTS }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          echo "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          echo "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host vps
+            HostName $VPS_HOST
+            User root
+            IdentityFile ~/.ssh/deploy_key
+            ConnectTimeout 20
+            ServerAliveInterval 15
+          CONFIG
+
+      - name: Deploy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          app=/docker/butcher-shop
+          ssh vps "mkdir -p $app"
+          scp docker-compose.yml "vps:$app/docker-compose.next.yml"
+          scp deploy/deploy.sh "vps:$app/deploy.sh"
+
+          # Lets the VPS download the images. The token expires when this job ends.
+          echo "$GITHUB_TOKEN" | ssh vps "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          trap 'ssh vps "docker logout ghcr.io"' EXIT
+
+          ssh vps "IMAGE_PREFIX='$IMAGE_PREFIX' IMAGE_TAG='$IMAGE_TAG' STORE_DOMAIN='$STORE_DOMAIN' ADMIN_DOMAIN='$ADMIN_DOMAIN' bash $app/deploy.sh"
+
+      - name: Test the live site
+        run: ./deploy/smoke-test.sh "$STORE_DOMAIN" "$ADMIN_DOMAIN"
