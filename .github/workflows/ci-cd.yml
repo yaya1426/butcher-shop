@@ -80,7 +80,10 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker compose push store admin server
+          # One at a time: pushing them together is denied while a package is still new.
+          for app in store admin server; do
+            docker compose push --quiet "$app"
+          done
 
   deploy:
     name: Deploy to Hostinger
