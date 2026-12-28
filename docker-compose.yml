@@ -1,0 +1,66 @@
+# Hosting setup (Hostinger VPS, Docker Manager).
+# Hostinger does not build images, so every service uses a ready-made `image`.
+# Required variables are listed in .env.example.
+# For local development use docker-compose.dev.yml.
+#
+#   browser -> store / admin (nginx) -> /api -> server (Express) -> db (PostgreSQL)
+
+services:
+  db:
+    image: postgres:19-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-butcher_shop}
+      POSTGRES_USER: ${POSTGRES_USER:-butcher_shop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      # Since PostgreSQL 18 the volume goes here, not in /var/lib/postgresql/data.
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  server:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    environment:
+      PORT: 3000
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-butcher_shop}
+      PGUSER: ${POSTGRES_USER:-butcher_shop}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  store:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-store:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${STORE_PORT:-80}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+
+  admin:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-admin:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-8080}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+
+volumes:
+  db_data:
