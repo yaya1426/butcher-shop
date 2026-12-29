@@ -24,7 +24,13 @@ export async function globalSetup() {
   const url = new URL(serverUrl)
   url.pathname = `/${name}`
   process.env.DATABASE_URL = url.href
-  execFileSync('npm', ['run', '--silent', 'db:migrate'], { stdio: 'pipe' })
+  try {
+    execFileSync('npm', ['run', '--silent', 'db:migrate'], { stdio: 'pipe' })
+  } catch (error) {
+    // Node skips the teardown when the setup fails.
+    await globalTeardown()
+    throw error
+  }
 }
 
 export async function globalTeardown() {
