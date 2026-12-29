@@ -1,0 +1,11 @@
+.main {
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+  transition: opacity 0.15s 0.15s;
+}
+
+/* The next page is loading. */
+.main[aria-busy='true'] {
+  opacity: 0.5;
+}

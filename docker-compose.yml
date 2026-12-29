@@ -25,6 +25,7 @@ services:
     depends_on:
       - store
       - admin
+    networks: [default, edge]
 
   db:
     image: postgres:19-trixie
@@ -110,6 +111,13 @@ configs:
           lb_try_duration 30s
         }
       }
+
+networks:
+  # Gives the proxy an IPv6 address. Without one, everyone on IPv6 reaches it with the same
+  # address: Docker's own. It is a second network because changing the settings of the
+  # default one makes the deploy fail halfway, while containers are still using it.
+  edge:
+    enable_ipv6: true
 
 volumes:
   db_data:

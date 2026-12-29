@@ -5,6 +5,35 @@ capabilities {
   +postgresDriver
 }
 
+/// Customers and admins. They all log in the same way; the role decides where.
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  /// Always trimmed and lower case.
+  email        String    @unique
+  /// Only customers have one.
+  phone        String?
+  passwordHash String    @map("password_hash")
+  role         String
+  createdAt    DateTime  @default(now()) @map("created_at")
+  sessions     Session[]
+
+  @@check(expression: sql`role IN ('customer', 'admin')`, name: "users_role_known")
+  @@map("users")
+}
+
+/// One login on one site. The browser holds the token; only its hash is stored.
+model Session {
+  tokenHash String   @id @map("token_hash")
+  userId    Int      @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
 /// Kind of meat: Angus, Wagyu.
 model Category {
   id        Int       @id @default(autoincrement())
