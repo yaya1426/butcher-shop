@@ -10,6 +10,8 @@ import { parseMobile } from './phone.ts'
 import { checkOrderWeight, priceOf } from './weight.ts'
 
 const PAGE_SIZE = 20
+/** The most that the database can store in one amount. */
+const MAX_TOTAL_PIASTERS = 2_147_483_647
 
 /** The status each one follows. Cancelling has rules of its own. */
 const PREVIOUS_STATUS = {
@@ -45,8 +47,9 @@ export async function placeOrder(input: OrderInput) {
   const deliveryAddress = input.deliveryAddress.trim()
   if (!deliveryAddress) throw new AppError('INVALID_REQUEST', 'اكتب عنوان التوصيل.')
   const area = await findArea(input.deliveryAreaId)
-  if (!area) throw new AppError('INVALID_REQUEST', 'المنطقة دي مبقتش متاحة للتوصيل. اختار منطقة تانية.')
+  if (!area) throw new AppError('NOT_FOUND', 'المنطقة دي مبقتش متاحة للتوصيل. اختار منطقة تانية.')
   const items = await priceItems(input.items)
+  const totalPiasters = checkTotal(addUp(items) + deliveryFeePiasters)
 
   try {
     const id = await runInTransaction(async (tx) => {
@@ -60,7 +63,7 @@ export async function placeOrder(input: OrderInput) {
           deliveryAddress,
           notes: input.notes?.trim() || null,
           deliveryFeePiasters,
-          totalPiasters: addUp(items) + deliveryFeePiasters,
+          totalPiasters,
         },
         tx,
       )
@@ -155,9 +158,9 @@ export async function recordActualWeight(input: {
       )
     }
     const lineTotalPiasters = priceOf(weightGrams, item.pricePerKgPiasters)
-    await orders.saveActualWeight(itemId, { actualWeightGrams: weightGrams, lineTotalPiasters }, tx)
-    const total = order.totalPiasters - item.lineTotalPiasters + lineTotalPiasters
+    const total = checkTotal(order.totalPiasters - item.lineTotalPiasters + lineTotalPiasters)
     await orders.saveTotal(orderId, total, tx)
+    await orders.saveActualWeight(itemId, { actualWeightGrams: weightGrams, lineTotalPiasters }, tx)
   })
   return getOrder(orderId)
 }
@@ -206,9 +209,40 @@ async function priceItems(items: OrderInput['items']) {
   )
 }
 
-async function findOwnRequest({ requestId, userId }: OrderInput) {
-  const order = await orders.findOrder({ requestId })
-  return order?.userId === userId ? toOrderView(order) : null
+/** The order that this request made before, if it did. */
+async function findOwnRequest(input: OrderInput) {
+  const order = await orders.findOrder({ requestId: input.requestId })
+  if (order?.userId !== input.userId) return null
+  // The customer never saw the answer, and changed something before trying again.
+  if (!isSameOrder(order, input)) {
+    throw new AppError(
+      'ALREADY_EXISTS',
+      `أوردرك الأول وصلنا فعلًا برقم ${order.id} وبالتفاصيل القديمة. راجعه في «أوردراتي» قبل ما تطلب تاني.`,
+    )
+  }
+  return toOrderView(order)
+}
+
+function isSameOrder(order: Order, input: OrderInput) {
+  return (
+    order.deliveryAddress === input.deliveryAddress.trim() &&
+    order.contactPhone === parseMobile(input.contactPhone) &&
+    (order.notes ?? '') === (input.notes?.trim() ?? '') &&
+    order.items.length === input.items.length &&
+    order.items.every((item) =>
+      input.items.some(
+        ({ productId, weightGrams }) =>
+          productId === item.productId && weightGrams === item.orderedWeightGrams,
+      ),
+    )
+  )
+}
+
+function checkTotal(piasters: number) {
+  if (piasters > MAX_TOTAL_PIASTERS) {
+    throw new AppError('INVALID_REQUEST', 'إجمالي الأوردر أكبر من الحد المسموح.')
+  }
+  return piasters
 }
 
 const addUp = (items: { lineTotalPiasters: number }[]) =>

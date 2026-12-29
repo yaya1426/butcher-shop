@@ -27,7 +27,7 @@ export type Order = {
 }
 
 export const placeOrder = async (body: {
-  /** The same for every try of one order, so that a lost answer does not make two. */
+  /** The same for every try of one order: see lib/order-request.ts. */
   requestId: string
   items: CartLine[]
   contactPhone: string

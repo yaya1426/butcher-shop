@@ -37,6 +37,10 @@ export async function addArea(input: string) {
 }
 
 export async function removeArea(id: number) {
+  const [{ ordersOpen }, areas] = await Promise.all([settings.readSettings(), settings.listAreas()])
+  if (ordersOpen && areas.length === 1 && areas[0]?.id === id) {
+    throw new AppError('IN_USE', 'دي آخر منطقة توصيل. ضيف غيرها أو اقفل الطلب الأول.')
+  }
   if ((await settings.deleteArea(id)) === 0) {
     throw new AppError('NOT_FOUND', 'المنطقة دي مش موجودة.')
   }

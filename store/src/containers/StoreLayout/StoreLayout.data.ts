@@ -1,14 +1,30 @@
-import { type LoaderFunctionArgs, redirect, useRouteLoaderData } from 'react-router'
+import {
+  type LoaderFunctionArgs,
+  redirect,
+  type ShouldRevalidateFunctionArgs,
+  useRouteLoaderData,
+} from 'react-router'
 import { fetchCurrentUser, logOut } from '../../api/auth.ts'
-import { fetchStoreInfo } from '../../api/store-info.ts'
+import { fetchDemoAccount, fetchStoreInfo } from '../../api/store-info.ts'
+import { endOrderRequest } from '../../lib/order-request.ts'
 
 export async function storeLoader({ request }: LoaderFunctionArgs) {
-  const [user, info] = await Promise.all([fetchCurrentUser(request.signal), fetchStoreInfo(request.signal)])
-  return { user, info }
+  const [user, info, demoAccount] = await Promise.all([
+    fetchCurrentUser(request.signal),
+    fetchStoreInfo(request.signal),
+    fetchDemoAccount(request.signal),
+  ])
+  return { user, info, isDemo: demoAccount !== null }
+}
+
+/** On every page, so that the cart and the checkout never show an old fee or area. */
+export function shouldReloadStore({ formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return formMethod ? defaultShouldRevalidate : true
 }
 
 export async function logoutAction() {
   await logOut()
+  endOrderRequest()
   return redirect('/')
 }
 

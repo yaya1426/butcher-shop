@@ -16,7 +16,7 @@ import { productLoader } from './containers/ProductPage/ProductPage.data.ts'
 import { ProductPage } from './containers/ProductPage/ProductPage.tsx'
 import { productsLoader } from './containers/ProductsPage/ProductsPage.data.ts'
 import { ProductsPage } from './containers/ProductsPage/ProductsPage.tsx'
-import { logoutAction, storeLoader } from './containers/StoreLayout/StoreLayout.data.ts'
+import { logoutAction, shouldReloadStore, storeLoader } from './containers/StoreLayout/StoreLayout.data.ts'
 import { StoreLayout } from './containers/StoreLayout/StoreLayout.tsx'
 
 export const router = createBrowserRouter([
@@ -25,6 +25,7 @@ export const router = createBrowserRouter([
     path: '/',
     id: 'store',
     loader: storeLoader,
+    shouldRevalidate: shouldReloadStore,
     Component: StoreLayout,
     ErrorBoundary: ErrorPage,
     HydrateFallback: PageLoading,

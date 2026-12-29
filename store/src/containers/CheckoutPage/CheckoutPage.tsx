@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useActionData, useLoaderData, useNavigation } from 'react-router'
 import { nameOf } from '../../api/catalog.ts'
 import { CartTotals } from '../../components/cart/CartTotals.tsx'
@@ -19,8 +18,6 @@ export function CheckoutPage() {
   const result = useActionData<typeof checkoutAction>()
   const isPending = useNavigation().state !== 'idle'
   const { items, totalPiasters, canOrder } = readCartItems(useCart(), products)
-  // One for this visit to the page: sending the order again after a lost answer finds the same one.
-  const [requestId] = useState(() => crypto.randomUUID())
 
   if (items.length === 0 && isPending) return <PageLoading />
   if (!canOrder || !info.ordersOpen) {
@@ -38,7 +35,6 @@ export function CheckoutPage() {
       <title>تأكيد الأوردر | كيلو وربع</title>
       <h1>تأكيد الأوردر</h1>
       <CheckoutForm areas={info.areas} phone={user.phone ?? ''} error={result?.error} isPending={isPending}>
-        <input type="hidden" name="requestId" value={requestId} />
         <ul className={styles.items}>
           {items.map(({ productId, product, weightGrams }) => (
             <li key={productId}>

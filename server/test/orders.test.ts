@@ -132,6 +132,33 @@ test('the same request sent twice makes one order, also when it takes the last o
   assert.equal(codeOf(await place([[steak, 250]], { requestId }, other)), 'INVALID_REQUEST')
 })
 
+test('sending an order again with other details does not pass for the first one', async () => {
+  const requestId = randomUUID()
+  await place([[mince, 250]], { requestId })
+  assert.equal((await place([[mince, 250]], { requestId })).status, 201)
+  for (const changes of [{ deliveryAddress: 'شارع 10' }, { notes: 'x' }, { contactPhone: '01112345678' }]) {
+    assert.equal(codeOf(await place([[mince, 250]], { requestId, ...changes })), 'ALREADY_EXISTS')
+  }
+  assert.equal(codeOf(await place([[mince, 500]], { requestId })), 'ALREADY_EXISTS')
+  assert.equal((await Order.all()).length, 1)
+  assert.equal(await stockOf(mince), 9750)
+})
+
+test('a total that is too large to store is refused', async () => {
+  const gold = await stocked('ذهب', 1_000_000_000, 10_000)
+  assert.equal(codeOf(await place([[gold, 2500]])), 'INVALID_REQUEST')
+  const order = await placed([gold, 1000])
+  await move(order, 'preparing')
+  assert.equal(codeOf(await weigh(order, 0, 3000)), 'INVALID_REQUEST')
+  assert.equal(await stockOf(gold), 9000)
+})
+
+test('of two moves at the same moment, one happens', async () => {
+  const order = await placed([mince, 250])
+  const answers = await Promise.all([move(order, 'preparing'), move(order, 'preparing')])
+  assert.deepEqual(answers.map((a) => a.status).toSorted((a, b) => a - b), [200, 409])
+})
+
 test('orders for the same products in opposite order do not block each other', async () => {
   const answers = await Promise.all(
     Array.from({ length: 8 }, (_, i) =>
@@ -145,7 +172,7 @@ test('orders for the same products in opposite order do not block each other', a
 test('a hidden product, a removed area and bad details are refused', async () => {
   await Product.where({ id: steak }).updateAndCount({ isActive: false })
   assert.equal(codeOf(await place([[steak, 250]])), 'OUT_OF_STOCK')
-  assert.equal(codeOf(await place([[mince, 250]], { deliveryAreaId: 999_999 })), 'INVALID_REQUEST')
+  assert.equal(codeOf(await place([[mince, 250]], { deliveryAreaId: 999_999 })), 'NOT_FOUND')
   assert.equal(codeOf(await place([[mince, 250]], { deliveryAddress: '  ' })), 'INVALID_REQUEST')
   assert.equal(codeOf(await place([[mince, 250]], { contactPhone: '0223456789' })), 'INVALID_REQUEST')
   assert.equal(await stockOf(mince), 10_000)

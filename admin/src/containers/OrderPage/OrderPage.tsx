@@ -11,6 +11,7 @@ import { ErrorMessage } from '../../components/ui/ErrorMessage.tsx'
 import { FormActions } from '../../components/ui/FormActions.tsx'
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.ts'
 import { formatDateTime } from '../../lib/dates.ts'
+import { formatMoney } from '../../lib/money.ts'
 import { ItemWeightForm } from './ItemWeightForm.tsx'
 import type { orderAction, orderLoader } from './OrderPage.data.ts'
 import styles from './OrderPage.module.css'
@@ -19,9 +20,10 @@ export function OrderPage() {
   const { order } = useLoaderData<typeof orderLoader>()
   const result = useActionData<typeof orderAction>()
   const isPending = useNavigation().formMethod === 'POST'
-  const [isAsking, setIsAsking] = useState(false)
+  const [question, setQuestion] = useState<'delivered' | 'cancel' | null>(null)
   useAutoRefresh()
   const next = NEXT_STEP[order.status]
+  const close = () => setQuestion(null)
   const needsWeights = order.status === 'preparing' && !order.isTotalFinal
 
   return (
@@ -50,25 +52,45 @@ export function OrderPage() {
       {needsWeights && <p>سجل الوزن الفعلي لكل صنف، وبعدها تقدر تخرج الأوردر للتوصيل.</p>}
       {next && (
         <FormActions>
-          <Form method="post">
-            <input type="hidden" name="status" value={next.status} />
-            <Button type="submit" isPending={isPending} disabled={needsWeights}>
+          {next.status === 'delivered' ? (
+            <Button isPending={isPending} onClick={() => setQuestion('delivered')}>
               {next.label}
             </Button>
-          </Form>
-          <Button variant="secondary" disabled={isPending} onClick={() => setIsAsking(true)}>
+          ) : (
+            <Form method="post">
+              <input type="hidden" name="status" value={next.status} />
+              <Button type="submit" isPending={isPending} disabled={needsWeights}>
+                {next.label}
+              </Button>
+            </Form>
+          )}
+          <Button variant="secondary" disabled={isPending} onClick={() => setQuestion('cancel')}>
             إلغاء الأوردر
           </Button>
         </FormActions>
       )}
-      {next && isAsking && (
-        <Dialog title={`تلغي أوردر رقم ${order.id}؟`} onClose={() => setIsAsking(false)}>
-          <Form method="post" onSubmit={() => setIsAsking(false)} className={styles.question}>
+      {next?.status === 'delivered' && question === 'delivered' && (
+        <Dialog title={`أوردر رقم ${order.id} اتسلم؟`} onClose={close}>
+          <Form method="post" onSubmit={close} className={styles.question}>
+            <input type="hidden" name="status" value="delivered" />
+            <p>المبلغ {formatMoney(order.totalPiasters)}. بعد كده مش هينفع يتلغى أو يتعدل.</p>
+            <FormActions>
+              <Button type="submit">أيوه، اتسلم</Button>
+              <Button variant="secondary" onClick={close}>
+                لسه
+              </Button>
+            </FormActions>
+          </Form>
+        </Dialog>
+      )}
+      {next && question === 'cancel' && (
+        <Dialog title={`تلغي أوردر رقم ${order.id}؟`} onClose={close}>
+          <Form method="post" onSubmit={close} className={styles.question}>
             <input type="hidden" name="cancel" value="yes" />
             <p>الكمية هترجع للمخزون، ومش هينفع ترجع الأوردر.</p>
             <FormActions>
               <Button type="submit">أيوه، الغيه</Button>
-              <Button variant="secondary" onClick={() => setIsAsking(false)}>
+              <Button variant="secondary" onClick={close}>
                 لأ، سيبه
               </Button>
             </FormActions>

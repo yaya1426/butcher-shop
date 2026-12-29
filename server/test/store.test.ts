@@ -74,6 +74,8 @@ test('the shop sets its delivery, and the store shows it', async () => {
   assert.equal(codeOf(await settings({ ...valid, contactPhone: '123' })), 'INVALID_REQUEST')
   assert.equal((await settings({ ...valid, deliveryFeePiasters: 0, contactPhone: '19000' })).status, 200)
   const remove = { method: 'DELETE', session: admin }
+  assert.equal(codeOf(await api.request(`/api/admin/delivery-areas/${id}`, remove)), 'IN_USE')
+  await settings({ ...valid, ordersOpen: false })
   assert.equal((await api.request(`/api/admin/delivery-areas/${id}`, remove)).status, 204)
   assert.equal((await api.request(`/api/admin/delivery-areas/${id}`, remove)).status, 404)
 })
@@ -129,7 +131,8 @@ async function upload(id: number, photo: Buffer, session: string | undefined = a
     headers: { 'Content-Type': 'image/jpeg', ...(session && { Cookie: `session=${session}` }) },
     body: new Uint8Array(photo),
   })
-  return { status: response.status, body: (await response.json()) as any }
+  const body: any = await response.json()
+  return { status: response.status, body }
 }
 
 test('a photo is shrunk, turned upright and stripped, and replaces the one before', async () => {
@@ -158,7 +161,7 @@ test('a photo is shrunk, turned upright and stripped, and replaces the one befor
 test('photos are for admins, and nothing else on the server can be read', async () => {
   const { id } = await addProduct('أنجس', 'مفروم')
   assert.equal((await upload(id, Buffer.from('x'), customer)).status, 403)
-  assert.equal((await api.request('/api/images/..%2f..%2fpackage.json')).status >= 400, true)
+  assert.equal((await api.request('/api/images/..%2f..%2fpackage.json')).status, 404)
   assert.equal((await api.request('/api/images/')).status, 404)
 })
 
