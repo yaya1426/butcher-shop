@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **الحالة** | In Progress |
+| **الحالة** | Implemented |
 | **الجزء** | Backend + Infra |
 | **الـ branch** | `t01-database-catalog` |
 | **المواصفات** | [backend.md](../backend.md)، و[database.md](../database.md)، و[architecture.md](../architecture.md) (قرار 5 و6 و7) |
@@ -53,6 +53,10 @@
 - **`/api/health` بيفضل بنفس الرد:** الـ health check و`smoke-test.sh` معتمدين عليه.
 - **تجربة النشر قبل المرج:** `deploy.sh` بيسحب الـ images من registry، فبنجربه محليًا بـ registry مؤقت، وفي فولدر واسم مشروع Docker منفصلين.
 - **الاختبارات على قاعدة مؤقتة:** بيانات التطوير ما تتمسحش.
+- **الـ image بتاعة `migrate` بتتمسح من السيرفر بعد كل تشغيل:** حجمها كبير وبنحتاجها مرة واحدة في كل نشر.
+- **`index.ts` بيستورد `data/db.ts` مباشرة:** عشان يقفل الاتصال مع `SIGTERM` بس. هو تشغيل وقفل، مش طبقة من الأربعة، وما بيعملش استعلامات.
+- **خرج الـ migrations في `migrate.log` على السيرفر بس:** الـ logs بتاعة GitHub Actions مفتوحة للكل.
+- **GitHub Actions بيشغل `prisma db verify` بعد الـ migrations:** بيفشل لو الجداول مش مطابقة للي الكود متوقعه، وده أدق من فحص وجودها بس.
 
 ## شروط القبول
 
@@ -81,3 +85,4 @@
 | 2026-12-29 | To Do | الخطة اتكتبت ومستنية الموافقة |
 | 2026-12-29 | To Do | الخطة اتعدلت: Prisma 8 بدل SQL مباشر، وهيكل الطبقات، والـ migrations خطوة لوحدها في النشر |
 | 2026-12-29 | In Progress | التنفيذ بدأ على `t01-database-catalog` |
+| 2026-12-29 | Implemented | Prisma 8 والجداول الثلاثة والطبقات، والـ migrations في النشر والتطوير وGitHub Actions. نجح: `typecheck` و`lint` و`build` و8 اختبارات، وتجربة نشر محلية فيها النشر فوق النسخة اللايف، وإعادة النشر، وmigration فاشلة، ونسخة مكسورة رجعت للي قبلها. الـ workflow نفسه لسه ما اتشغلش على GitHub |

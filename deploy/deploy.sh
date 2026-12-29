@@ -3,8 +3,9 @@
 # docker-compose.next.yml, then calls it with these variables set:
 #   IMAGE_PREFIX  IMAGE_TAG  STORE_DOMAIN  ADMIN_DOMAIN
 #
-# Starts the new version and waits until it is healthy. If it is not, the previous version
-# is started again and the script fails. The database volume is never touched.
+# Updates the database, then starts the new version and waits until it is healthy. If either
+# fails, the previous version is started again and the script fails. A failed database update
+# changes nothing; one that succeeded is not undone, so the previous version has to work with it.
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
@@ -14,6 +15,15 @@ umask 077
 start() {
   docker compose pull --quiet &&
     docker compose up --detach --wait --wait-timeout 180 --remove-orphans
+}
+
+# Never part of a rollback: an older version does not know the newer migrations.
+# Its image is large and only needed once, so it is removed right after.
+migrate() {
+  local status=0
+  docker compose run --rm --no-TTY --quiet-pull migrate > migrate.log 2>&1 || status=$?
+  docker image rm "$migrate_image" > /dev/null 2>&1 || true
+  return "$status"
 }
 
 # First deploy: generate the passwords. They exist only in this file on the VPS.
@@ -46,20 +56,23 @@ fi
 mv .env.next .env
 mv docker-compose.next.yml docker-compose.yml
 
+migrate_image=$IMAGE_PREFIX-migrate:$IMAGE_TAG
 # The shell's values would override .env, also during a rollback.
 unset IMAGE_PREFIX IMAGE_TAG STORE_DOMAIN ADMIN_DOMAIN
 
-if start; then
+if ! migrate; then
+  echo "The database update failed. See migrate.log on the VPS."
+elif start; then
   # Remove this app's old images, keeping a week of them.
   docker image prune --all --force --filter "until=168h" \
     --filter "label=org.opencontainers.image.source=https://github.com/yaya1426/butcher-shop" > /dev/null
   echo "Deployed."
   exit 0
+else
+  # The workflow log is public, so container logs are not printed here.
+  echo "The new version did not become healthy:"
+  docker compose ps --all || true
 fi
-
-# The workflow log is public, so container logs are not printed here.
-echo "The new version did not become healthy:"
-docker compose ps --all || true
 
 if [ -f docker-compose.previous.yml ]; then
   echo "Restoring the previous version."

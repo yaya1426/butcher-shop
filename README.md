@@ -27,6 +27,26 @@ docker compose -f docker-compose.dev.yml up
 docker compose -f docker-compose.dev.yml restart server
 ```
 
+### تغيير شكل قاعدة البيانات
+
+السيرفر بيطبق الـ migrations الموجودة كل ما الـ service بتاعته تبدأ في التطوير. لعمل migration جديدة، عدّل `server/src/data/contract.prisma`، وبعدها بالترتيب:
+
+```bash
+docker compose -f docker-compose.dev.yml exec server npx prisma contract emit
+```
+
+```bash
+docker compose -f docker-compose.dev.yml exec server npx prisma migration plan --name add_something
+```
+
+راجع الـ SQL اللي ظهر، وبعدها طبقها:
+
+```bash
+docker compose -f docker-compose.dev.yml exec server npx prisma db migrate
+```
+
+كل الملفات اللي اتغيرت في `server/migrations` و`server/src/data` بتدخل الـ git. القواعد في [`docs/backend.md`](docs/backend.md).
+
 ## فحص الكود
 
 في كل فولدر من الثلاثة:
@@ -37,18 +57,24 @@ npm run lint
 npm run build
 ```
 
+اختبارات السيرفر محتاجة PostgreSQL، فبتتشغل جوه بيئة التطوير. بتعمل قاعدة مؤقتة وتمسحها، وبيانات التطوير ما بتتأثرش:
+
+```bash
+docker compose -f docker-compose.dev.yml exec server npm test
+```
+
 ## النشر على Hostinger
 
 كل push على `main` بيتنشر تلقائيًا على الـ VPS عن طريق GitHub Actions (`.github/workflows/ci-cd.yml`):
 
-1. **فحص:** `typecheck` و`lint` لكل جزء.
-2. **تجربة:** بناء الـ images وتشغيل المشروع كله في Docker، والتأكد إن المتجر والـ API وقاعدة البيانات شغالين.
-3. **نشر:** رفع الـ images على GitHub Container Registry، وتشغيل النسخة الجديدة على الـ VPS بـ `deploy/deploy.sh`.
+1. **فحص:** `typecheck` و`lint` لكل جزء، واختبارات السيرفر على PostgreSQL.
+2. **تجربة:** بناء الـ images وتطبيق الـ migrations على قاعدة فاضية، وتشغيل المشروع كله في Docker، والتأكد إن المتجر والـ API وقاعدة البيانات شغالين.
+3. **نشر:** رفع الـ images على GitHub Container Registry، وتحديث قاعدة البيانات ثم تشغيل النسخة الجديدة على الـ VPS بـ `deploy/deploy.sh`.
 4. **تأكيد:** فحص الموقع الحقيقي من بره بعد النشر.
 
 لو أي خطوة فشلت، النشر بيقف. ولو النسخة الجديدة ما اشتغلتش على السيرفر، النسخة اللي قبلها بترجع لوحدها. الـ pull request بيعمل الفحص والتجربة بس. تعديل ملفات `.md` لوحدها ما بيعملش نشر.
 
-الـ rollback بيرجّع الكود، مش قاعدة البيانات.
+الـ rollback بيرجّع الكود، مش قاعدة البيانات. لو تحديث القاعدة نفسه فشل، ما بيسيبش أي تغيير، وتفاصيله في `/docker/butcher-shop/migrate.log` على السيرفر.
 
 ### على السيرفر
 

@@ -9,7 +9,7 @@
 - **القاعدة نفسها بتحمي البيانات:** مثلًا `CHECK` بيمنع المخزون ينزل تحت الصفر حتى لو في غلطة في الكود.
 - **الإحصائيات** بتطلع باستعلامات على نفس البيانات.
 
-الوصول للقاعدة عن طريق Prisma ORM، والسبب في [architecture.md](architecture.md). الـ schema الفعلي هيبقى في `server/src/data/contract.prisma`، والملف ده بيشرح القرارات.
+الوصول للقاعدة عن طريق Prisma ORM، والسبب في [architecture.md](architecture.md). الـ schema الفعلي في `server/src/data/contract.prisma`، وفيه الجداول اللي اتنفذت لحد دلوقتي، والملف ده بيشرح القرارات.
 
 ## الدومينز
 
