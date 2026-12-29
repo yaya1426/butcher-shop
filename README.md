@@ -47,6 +47,16 @@ docker compose -f docker-compose.dev.yml exec server npx prisma db migrate
 
 كل الملفات اللي اتغيرت في `server/migrations` و`server/src/data` بتدخل الـ git. القواعد في [`docs/backend.md`](docs/backend.md).
 
+### حساب الأدمن
+
+الأدمن بيدخل بالإيميل والباسورد، ومفيش صفحة بتعمل حساب أدمن. الأمر ده بيعمله، وبيسأل عن الباسورد من غير ما يظهر:
+
+```bash
+docker compose -f docker-compose.dev.yml exec server node src/scripts/create-admin.ts --name "الاسم" --email "name@example.com"
+```
+
+لو الإيميل موجود، نفس الأمر بيخليه أدمن بالباسورد الجديد وبيقفل كل جلساته. وده الحل لو الأدمن نسي الباسورد.
+
 ## فحص الكود
 
 في كل فولدر من الثلاثة:
@@ -84,6 +94,12 @@ docker compose -f docker-compose.dev.yml exec server npm test
 
 ```bash
 ssh -i ~/.ssh/butcher_shop_deploy root@VPS_HOST "grep ^ADMIN_PASSWORD= /docker/butcher-shop/.env"
+```
+
+حساب الأدمن نفسه بيتعمل بالأمر ده، ومحتاج terminal عشان يسأل عن الباسورد:
+
+```bash
+ssh -t -i ~/.ssh/butcher_shop_deploy root@VPS_HOST 'cd /docker/butcher-shop && docker compose exec server node dist/scripts/create-admin.js --name "الاسم" --email "name@example.com"'
 ```
 
 الـ logs بتاعة التطبيق في Docker Manager على hPanel، أو:

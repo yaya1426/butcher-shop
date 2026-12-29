@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **الحالة** | In Progress |
+| **الحالة** | Implemented |
 | **الجزء** | Backend + Admin |
 | **الـ branch** | `t02-admin-login` |
 | **المواصفات** | [auth.md](../auth.md)، و[database.md](../database.md) (`users` و`sessions`)، و[backend.md](../backend.md)، و[frontend.md](../frontend.md) |
@@ -93,3 +93,4 @@
 | --- | --- | --- |
 | 2026-12-29 | To Do | الخطة اتكتبت، وسؤالين البيزنس اتجاوبوا |
 | 2026-12-29 | In Progress | التنفيذ بدأ على `t02-admin-login` |
+| 2026-12-29 | Implemented | الجداول والجلسات والصلاحيات وأمر الأدمن، وصفحة الدخول والهيكل في الأدمن. نجح: `typecheck` و`lint` و`build` في الجزئين، و25 اختبار في السيرفر، وتجربة الشاشات في Chrome |
