@@ -108,10 +108,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build
-        run: |
-          hash=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext ci_only)
-          echo "ADMIN_PASSWORD_HASH=$hash" >> "$GITHUB_ENV"
-          ADMIN_PASSWORD_HASH=$hash docker compose --profile migrate build
+        run: docker compose --profile migrate build
 
       - name: Start the app and test it
         run: |

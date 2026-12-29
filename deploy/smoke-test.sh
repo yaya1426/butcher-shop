@@ -24,4 +24,6 @@ expect() {
 
 expect "store page" "https://$store/" 200 '<div id="root">' "$@"
 expect "API and database" "https://$store/api/health" 200 '"database":"ok"' "$@"
-expect "admin asks for a password" "https://$admin/" 401 '' "$@"
+expect "admin page" "https://$admin/" 200 '<div id="root">' "$@"
+expect "admin API is closed to visitors" "https://$admin/api/admin/test" 401 NOT_LOGGED_IN "$@"
+expect "also on the store's address" "https://$store/api/admin/test" 401 NOT_LOGGED_IN "$@"

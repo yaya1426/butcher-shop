@@ -26,6 +26,10 @@ services:
       - store
       - admin
     networks: [default, edge]
+    labels:
+      # Replaces the container on every deploy. Compose does not notice when only the text of
+      # the Caddyfile changed, so the old one would stay in use.
+      app-version: ${IMAGE_TAG:?Set IMAGE_TAG}
 
   db:
     image: postgres:19-trixie
@@ -100,12 +104,8 @@ configs:
         }
       }
 
-      # The admin has no login of its own yet, so the proxy asks for a password.
       ${ADMIN_DOMAIN:?Set ADMIN_DOMAIN} {
         encode
-        basic_auth {
-          admin ${ADMIN_PASSWORD_HASH:?Set ADMIN_PASSWORD_HASH}
-        }
         reverse_proxy admin:80 {
           # Hold requests while a deploy replaces the container.
           lb_try_duration 30s

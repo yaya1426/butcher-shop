@@ -2,7 +2,10 @@ import { Form, NavLink } from 'react-router'
 import { Button } from '../ui/Button.tsx'
 import styles from './AdminHeader.module.css'
 
-const PAGES = [{ to: '/', label: 'الرئيسية' }]
+const PAGES = [
+  { to: '/products', label: 'الأصناف' },
+  { to: '/catalog', label: 'الكتالوج' },
+]
 
 type Props = { userName: string; isLoggingOut: boolean }
 
@@ -20,7 +23,7 @@ export function AdminHeader({ userName, isLoggingOut }: Props) {
       </div>
       <nav aria-label="صفحات الإدارة" className={styles.nav}>
         {PAGES.map((page) => (
-          <NavLink key={page.to} to={page.to} end={page.to === '/'} className={styles.link}>
+          <NavLink key={page.to} to={page.to} className={styles.link}>
             {page.label}
           </NavLink>
         ))}

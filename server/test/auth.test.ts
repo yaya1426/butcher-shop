@@ -4,7 +4,8 @@ import { after, before, beforeEach, test } from 'node:test'
 import { db } from '../src/data/db.ts'
 import { createAdmin, logIn as logInDirectly } from '../src/services/auth.service.ts'
 import { startApi } from './helpers/api.ts'
-import { addUser, deleteUsers, PASSWORD } from './helpers/users.ts'
+import { emptyDatabase } from './helpers/database.ts'
+import { addUser, PASSWORD } from './helpers/users.ts'
 
 const { User, Session } = db.orm.public
 const ADMIN = 'owner@example.com'
@@ -18,7 +19,7 @@ before(async () => {
 })
 
 beforeEach(async () => {
-  await deleteUsers()
+  await emptyDatabase()
   await addUser(ADMIN, 'admin')
   await addUser(CUSTOMER, 'customer')
 })
