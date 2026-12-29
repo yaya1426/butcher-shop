@@ -1,5 +1,8 @@
 import { app } from './app.ts'
 import { db } from './data/db.ts'
+import { prepareDemo } from './services/demo.service.ts'
+
+await prepareDemo()
 
 const port = Number(process.env.PORT ?? 3000)
 

@@ -41,7 +41,13 @@ export async function findStock(productId: number, tx: Transaction) {
 }
 
 export async function recordMovement(
-  movement: { productId: number; userId: number; changeGrams: number; reason: StockReason },
+  movement: {
+    productId: number
+    userId: number
+    orderId?: number
+    changeGrams: number
+    reason: StockReason
+  },
   tx: Transaction,
 ) {
   await tx.orm.public.StockMovement.create(movement)

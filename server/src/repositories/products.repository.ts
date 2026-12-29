@@ -14,9 +14,14 @@ export const createVariant = (label: Label) => Variant.create(label)
 export const updateVariant = (id: number, label: Label) => Variant.where({ id }).updateFirst(label)
 export const deleteVariant = (id: number) => Variant.where({ id }).deleteAndCount()
 
+export const findOrCreateCategory = async (label: Label) =>
+  (await Category.upsert({ create: label, update: {}, conflictOn: ['name'] })).id
+export const findOrCreateVariant = async (label: Label) =>
+  (await Variant.upsert({ create: label, update: {}, conflictOn: ['name'] })).id
+
 const productsWithNames = Product.include('category').include('variant')
 
-export const listProducts = () => productsWithNames.all()
+export const listProducts = (only: { isActive?: boolean } = {}) => productsWithNames.where(only).all()
 export const findProduct = (id: number) => productsWithNames.where({ id }).first()
 
 export async function createProduct(product: {
@@ -31,7 +36,12 @@ export async function createProduct(product: {
 /** False when there is no such product. */
 export async function updateProduct(
   id: number,
-  changes: { description?: string | null; pricePerKgPiasters?: number; isActive?: boolean },
+  changes: {
+    description?: string | null
+    imageUrl?: string | null
+    pricePerKgPiasters?: number
+    isActive?: boolean
+  },
 ) {
   return (await Product.where({ id }).updateAndCount(changes)) === 1
 }

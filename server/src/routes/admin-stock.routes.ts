@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { currentUser } from '../middleware/session.ts'
 import { changeStock, listStockMovements } from '../services/stock.service.ts'
-import { id } from './request-shapes.ts'
+import { id, textId } from './request-shapes.ts'
 
 /** Mounted under /api/admin, which only lets admins through. */
 export const adminStockRoutes = Router()
@@ -14,8 +14,7 @@ const movementBody = z.discriminatedUnion('reason', [
   z.object({ productId: id, reason: z.enum(['restock', 'waste']), grams }),
   z.object({ productId: id, reason: z.literal('correction'), countedGrams, shownGrams: countedGrams }),
 ])
-const queryId = z.coerce.number().pipe(id)
-const movementsQuery = z.object({ productId: queryId, before: queryId.optional() })
+const movementsQuery = z.object({ productId: textId, before: textId.optional() })
 
 adminStockRoutes.post('/stock-movements', async (req, res) => {
   const change = movementBody.parse(req.body)

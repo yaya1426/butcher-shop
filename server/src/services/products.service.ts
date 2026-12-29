@@ -1,6 +1,10 @@
 import { AppError } from '../errors.ts'
 import { isDuplicate, isStillReferenced } from '../repositories/constraint-errors.ts'
+import * as images from '../repositories/images.repository.ts'
 import * as products from '../repositories/products.repository.ts'
+import { toStoredImage } from './images.ts'
+import { cleanName } from './names.ts'
+import { toOrderableGrams } from './weight.ts'
 
 /** 100,000 pounds per kilo: a typing mistake, not a price. */
 const MAX_PRICE_PIASTERS = 10_000_000
@@ -38,6 +42,35 @@ export async function getAnyProduct(id: number) {
   return toAdminProduct(product)
 }
 
+/** What customers see. Hidden products are not in it, and the exact stock is not shown. */
+export async function listStoreProducts() {
+  const active = await products.listProducts({ isActive: true })
+  return active.toSorted(byCatalogOrder).map(toStoreProduct)
+}
+
+export async function getStoreProduct(id: number) {
+  const product = await products.findProduct(id)
+  if (!product?.isActive) throw noSuch('الصنف')
+  return toStoreProduct(product)
+}
+
+export const productImagesFolder = images.imagesFolder
+
+/** Shrinks and stores the photo, then removes the one before it. */
+export async function changeProductImage(id: number, photo: Buffer) {
+  const { imageUrl } = await getAnyProduct(id)
+  const file = await images.saveImage(await toStoredImage(photo))
+  await products.updateProduct(id, { imageUrl: `/api/images/${file}` })
+  await removeImageFile(imageUrl)
+  return getAnyProduct(id)
+}
+
+export async function removeProductImage(id: number) {
+  const { imageUrl } = await getAnyProduct(id)
+  await products.updateProduct(id, { imageUrl: null })
+  await removeImageFile(imageUrl)
+}
+
 export async function addProduct(input: {
   categoryId: number
   variantId: number
@@ -73,9 +106,7 @@ export async function changeProduct(id: number, changes: ProductChanges) {
 }
 
 async function saveLabel<T>(input: LabelInput, save: (label: LabelInput) => Promise<T | null>) {
-  // Extra spaces, and the invisible marks in pasted text, would let the same name in twice.
-  const name = input.name.normalize('NFC').replace(/\p{Cf}/gu, '').trim().replace(/\s+/g, ' ')
-  if (!name) throw new AppError('INVALID_REQUEST', 'اكتب الاسم.')
+  const name = cleanName(input.name)
   try {
     const saved = await save({ name, sortOrder: input.sortOrder })
     if (!saved) throw noSuch('الاسم')
@@ -95,6 +126,17 @@ async function removeLabel(remove: () => Promise<number>) {
     }
     throw error
   }
+}
+
+async function removeImageFile(imageUrl: string | null) {
+  const file = imageUrl?.split('/').at(-1)
+  if (file) await images.deleteImage(file)
+}
+
+function toStoreProduct(product: Product) {
+  const { id, description, imageUrl, pricePerKgPiasters, stockGrams, category, variant } = product
+  const availableGrams = toOrderableGrams(stockGrams)
+  return { id, category, variant, description, imageUrl, pricePerKgPiasters, availableGrams }
 }
 
 function checkPrice(piasters: number) {

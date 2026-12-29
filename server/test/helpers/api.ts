@@ -39,5 +39,5 @@ export async function startApi() {
     }
   }
 
-  return { request, close: () => server.close() }
+  return { base, request, close: () => server.close() }
 }
