@@ -1,12 +1,11 @@
 import { db } from '../data/db.ts'
 import type { Connection } from './transaction.ts'
 
-export async function createSession(session: {
-  tokenHash: string
-  userId: number
-  expiresAt: Date
-}) {
-  await db.orm.public.Session.create(session)
+export async function createSession(
+  session: { tokenHash: string; userId: number; expiresAt: Date },
+  on: Connection = db,
+) {
+  await on.orm.public.Session.create(session)
 }
 
 /** The user as the database knows them now, so a changed role counts immediately. */
@@ -27,6 +26,6 @@ export async function deleteUserSessions(userId: number, on: Connection = db) {
   await on.orm.public.Session.where({ userId }).deleteAndCount()
 }
 
-export async function deleteExpiredSessions(now: Date) {
-  await db.orm.public.Session.where((s) => s.expiresAt.lte(now)).deleteAndCount()
+export async function deleteExpiredSessions(now: Date, on: Connection = db) {
+  await on.orm.public.Session.where((s) => s.expiresAt.lte(now)).deleteAndCount()
 }

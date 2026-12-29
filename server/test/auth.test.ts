@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { after, before, beforeEach, test } from 'node:test'
 import { db } from '../src/data/db.ts'
-import { createAdmin } from '../src/services/auth.service.ts'
+import { createAdmin, logIn as logInDirectly } from '../src/services/auth.service.ts'
 import { startApi } from './helpers/api.ts'
 import { addUser, deleteUsers, PASSWORD } from './helpers/users.ts'
 
@@ -40,7 +41,7 @@ test('an admin logs in to both apps', async () => {
     const login = await logIn(ADMIN, app)
     assert.equal(login.status, 200)
     assert.equal(login.body.user.isAdmin, true)
-    assert.match(login.setCookie ?? '', /HttpOnly; SameSite=Lax/)
+    assert.match(login.setCookie ?? '', /Max-Age=2592000;.*HttpOnly; SameSite=Lax/)
     assert.equal((await me(login.session)).body.user.email, ADMIN)
   }
 })
@@ -130,7 +131,7 @@ test('a correct password clears the wrong ones before it', async () => {
 })
 
 test('a request in the wrong shape is refused', async () => {
-  for (const body of [{}, { email: ADMIN, password: PASSWORD }, { email: 1, password: {}, app: 'admin' }]) {
+  for (const body of [{}, { email: ADMIN, password: PASSWORD }, { email: 1, password: {}, app: 'admin' }, { email: 'a\0@example.com', password: PASSWORD, app: 'store' }]) {
     const response = await api.request('/api/auth/login', { method: 'POST', body })
     assert.equal(response.status, 400)
     assert.equal(response.body.error.code, 'INVALID_REQUEST')
@@ -147,9 +148,58 @@ test('no password or token is stored or returned as it is', async () => {
   assert(!JSON.stringify(body).includes('password') && !JSON.stringify(body).includes(session))
 })
 
+test('a session lasts 30 days in the database too', async () => {
+  await logIn(ADMIN)
+  const session = await Session.where((s) => s.userId.gt(0)).first()
+  const days = (session!.expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000)
+  assert(days > 29.99 && days <= 30)
+})
+
+test('in production the cookie is only sent over HTTPS', () => {
+  const script = `
+    const { setSessionCookie } = await import('./src/middleware/session.ts')
+    setSessionCookie({ cookie: (_name, _value, options) => console.log(options.secure) }, 'token')
+    process.exit()`
+  const env = { ...process.env, NODE_ENV: 'production' }
+  const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], { env })
+  assert.equal(output.toString().trim(), 'true')
+})
+
+test('an unknown email takes as long as a wrong password', async () => {
+  // Real accounts have the full bcrypt cost, unlike the ones the other tests use.
+  await createAdmin({ name: 'مدير', email: 'slow@example.com', password: 'a new password' })
+  const time = async (email: string) => {
+    const start = performance.now()
+    await logIn(email, 'admin', 'wrong password')
+    return performance.now() - start
+  }
+  assert((await time('nobody@example.com')) > (await time('slow@example.com')) / 3)
+})
+
+test('a login under way while the password changes does not get in', async () => {
+  await createAdmin({ name: 'مدير', email: 'race@example.com', password: 'the old password' })
+  const input = { email: 'race@example.com', password: 'the old password', app: 'admin', ip: 'race' } as const
+  const [reset, ...logins] = await Promise.allSettled([
+    createAdmin({ name: 'مدير', email: 'race@example.com', password: 'the new password' }),
+    ...Array.from({ length: 5 }, () => logInDirectly(input)),
+  ])
+  assert.equal(reset.status, 'fulfilled')
+  for (const login of logins) {
+    if (login.status === 'fulfilled') assert.equal((await me(login.value.token)).status, 401)
+  }
+})
+
+test('createAdmin refuses emails that could not log in', async () => {
+  for (const email of ['owner', 'a b@example.com', '\u200fowner@example.com', `${'a'.repeat(250)}@example.com`]) {
+    await assert.rejects(createAdmin({ name: 'مدير', email, password: PASSWORD }), { code: 'INVALID_REQUEST' })
+  }
+})
+
 test('createAdmin adds an admin who can log in', async () => {
   await createAdmin({ name: 'صاحب المحل', email: ' New@Example.com ', password: 'a new password' })
   assert.equal((await logIn('new@example.com', 'admin', 'a new password')).status, 200)
+  const user = await User.where({ email: 'new@example.com' }).first()
+  assert.match(user!.passwordHash, /^\$2b\$12\$/)
 })
 
 test('createAdmin for an existing email changes the password and logs it out everywhere', async () => {
@@ -167,6 +217,7 @@ test('createAdmin refuses a password that is too short or too long', async () =>
     await assert.rejects(create(password), { code: 'INVALID_REQUEST' })
   }
   assert.equal(await User.where({ email: 'x@example.com' }).first(), null)
+  await create('12345678')
   await create('a'.repeat(72))
   assert.equal((await logIn('x@example.com', 'admin', `${'a'.repeat(72)}b`)).status, 401)
 })

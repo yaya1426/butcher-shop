@@ -38,3 +38,18 @@ export class AttemptLimiter {
     }
   }
 }
+
+/**
+ * One key per visitor. An IPv6 visitor has a whole /64 network to pick addresses from, so
+ * only that part counts.
+ */
+export function visitorKey(ip: string) {
+  if (!ip.includes(':') || ip.includes('.')) return ip
+  const [start = '', end] = ip.split('::')
+  const groups = start.split(':').filter(Boolean)
+  if (end !== undefined) {
+    const last = end.split(':').filter(Boolean)
+    groups.push(...Array<string>(Math.max(0, 8 - groups.length - last.length)).fill('0'), ...last)
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`
+}

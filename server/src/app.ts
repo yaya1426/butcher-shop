@@ -15,8 +15,14 @@ app.use('/api/health', healthRoutes)
 // Before anything else reads the request: every path below it is for admins only.
 app.use('/api/admin', requireUser, requireAdmin)
 
-app.use(express.json())
+app.use(express.json({ reviver: refuseNullCharacters }))
 app.use('/api/auth', authRoutes)
 
 app.use(notFound)
 app.use(handleErrors)
+
+/** PostgreSQL cannot store them. Express answers with a 400 when this throws. */
+function refuseNullCharacters(_key: string, value: unknown) {
+  if (typeof value === 'string' && value.includes('\0')) throw new SyntaxError('Null character')
+  return value
+}
