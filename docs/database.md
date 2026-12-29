@@ -19,6 +19,7 @@
 | الكتالوج | `categories`، `variants`، `products` |
 | المخزون | `stock_movements`، مع الرصيد الحالي في `products.stock_grams` |
 | الأوردرات | `orders`، `order_items` |
+| الإعدادات | `store_settings`، `delivery_areas` |
 
 الإحصائيات مالهاش جداول، وبتتحسب من الأوردرات والمخزون.
 
@@ -82,9 +83,13 @@ erDiagram
   orders {
     integer id PK
     integer user_id FK
+    uuid request_id UK
     text status
+    text contact_phone
+    text delivery_area_name
     text delivery_address
     text notes "nullable"
+    integer delivery_fee_piasters
     integer total_piasters
     timestamptz created_at
   }
@@ -110,6 +115,18 @@ erDiagram
     text reason
     timestamptz created_at
   }
+
+  store_settings {
+    integer id PK "always 1"
+    integer delivery_fee_piasters "nullable until set"
+    text contact_phone "nullable until set"
+    boolean orders_open
+  }
+
+  delivery_areas {
+    integer id PK
+    text name UK
+  }
 ```
 
 ## قرارات التصميم
@@ -118,8 +135,10 @@ erDiagram
 2. **الأسماء والأسعار متكررة في `order_items` عن قصد:** دي نسخة من وقت الطلب، عشان الأوردر القديم ما يتغيرش لما الكتالوج يتغير.
 3. **الرصيد والحركات مع بعض:** `stock_grams` للقراءة السريعة، و`stock_movements` للتاريخ. الاتنين بيتكتبوا في نفس الـ transaction، ومجموع الحركات لازم يساوي الرصيد.
 4. **الخصم بشرط:** التحديث بيحصل بس لو `stock_grams >= الوزن المطلوب`، فطلبين في نفس اللحظة ما يبيعوش نفس الكمية.
-5. **وزنين في `order_items`:** `ordered_weight_grams` ما بيتغيرش، و`actual_weight_grams` فاضي لحد التقطيع. `line_total_piasters` و`orders.total_piasters` بيتحسبوا على المطلوب في الأول، وبيتحدثوا على الفعلي مع التسجيل. الإجمالي بيبقى نهائي لما كل الأصناف تتوزن.
+5. **وزنين في `order_items`:** `ordered_weight_grams` ما بيتغيرش، و`actual_weight_grams` فاضي لحد التقطيع. `line_total_piasters` و`orders.total_piasters` بيتحسبوا على المطلوب في الأول، وبيتحدثوا على الفعلي مع التسجيل. `orders.total_piasters` فيه رسم التوصيل كمان. الإجمالي بيبقى نهائي لما كل الأصناف تتوزن.
 6. **السيرفر بيخزن hash بس:** للباسورد ولـ token الجلسة. التفاصيل في [auth.md](auth.md).
+7. **المنطقة والرسم ورقم التواصل نسخة على الأوردر:** فمفيش foreign key لـ `delivery_areas`، والمنطقة تتمسح من غير ما تأثر على أوردر قديم.
+8. **`request_id` لكل محاولة طلب:** لو العميل بعت نفس الطلب مرتين بسبب النت، القاعدة بتمنع أوردر تاني.
 
 ## الـ constraints
 
@@ -129,6 +148,9 @@ erDiagram
 | `categories` و`variants` | الاسم ما يتكررش |
 | `products` | `category_id` مع `variant_id` ما يتكرروش، و`stock_grams >= 0`، و`price_per_kg_piasters > 0` |
 | `orders` | `status` واحدة من `new`، `preparing`، `out_for_delivery`، `delivered`، `cancelled` |
+| `orders` | `request_id` ما يتكررش، و`delivery_fee_piasters >= 0` |
+| `store_settings` | صف واحد بس، والرسم فاضي أو صفر أو أكبر |
+| `delivery_areas` | الاسم ما يتكررش |
 | `order_items` | `ordered_weight_grams > 0`، و`actual_weight_grams` فاضي أو أكبر من صفر |
 | `stock_movements` | `change_grams` مش صفر، و`reason` واحدة من `restock`، `waste`، `correction`، `sale`، `weight_adjustment`، `order_cancelled` |
 | الـ foreign keys | المسح ممنوع لو في بيانات مربوطة، ما عدا `sessions` بتتمسح مع المستخدم |
