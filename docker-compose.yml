@@ -52,8 +52,15 @@ services:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-server:${IMAGE_TAG:?Set IMAGE_TAG}
     restart: unless-stopped
     init: true
+    volumes:
+      # The photos of the products.
+      - images:/data/images
     environment:
       PORT: 3000
+      IMAGES_DIR: /data/images
+      # A public demo: the login pages show an admin and a customer account that anyone can
+      # use. Set it to "false" before real customers order. That also closes both accounts.
+      DEMO_ACCOUNTS: "true"
       DATABASE_URL: &database_url postgres://${POSTGRES_USER:-butcher_shop}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-butcher_shop}
     depends_on:
       db:
@@ -121,4 +128,5 @@ networks:
 
 volumes:
   db_data:
+  images:
   caddy_data:

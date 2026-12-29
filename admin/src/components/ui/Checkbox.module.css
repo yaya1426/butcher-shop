@@ -1,0 +1,16 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--tap-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.input {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-brand);
+}

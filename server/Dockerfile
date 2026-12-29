@@ -24,5 +24,7 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
+# A new volume mounted here starts with this owner.
+RUN mkdir -p /data/images && chown node:node /data/images
 USER node
 CMD ["node", "--enable-source-maps", "dist/index.js"]

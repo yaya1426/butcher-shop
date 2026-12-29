@@ -19,9 +19,7 @@ export async function request<T>(path: string, { method = 'GET', body, signal }:
     response = await fetch(`/api${path}`, {
       method,
       signal: signal ?? null,
-      ...(body === undefined
-        ? {}
-        : { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }),
+      ...toFetchBody(body),
     })
     // Without a server behind it, the proxy answers with an HTML page or nothing.
     answer = await response.json().catch(() => undefined)
@@ -35,6 +33,13 @@ export async function request<T>(path: string, { method = 'GET', body, signal }:
   if (response.ok) return answer as T
   if (isErrorAnswer(answer)) throw new ApiError(answer.error.code, answer.error.message)
   throw new ApiError('UNEXPECTED', 'السيرفر مش بيرد دلوقتي. جرب تاني بعد شوية.')
+}
+
+/** A file goes as it is, and anything else as JSON. */
+function toFetchBody(body: unknown) {
+  if (body === undefined) return {}
+  if (body instanceof Blob) return { body, headers: { 'Content-Type': body.type } }
+  return { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }
 }
 
 type ErrorAnswer = { error: { code: string; message: string } }

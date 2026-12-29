@@ -1,0 +1,18 @@
+.box {
+  display: grid;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #fff6f0, var(--color-tint));
+}
+
+.photo {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: cover;
+}
+
+.drawing {
+  place-self: center;
+  inline-size: 80%;
+}

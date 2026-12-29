@@ -15,7 +15,7 @@ export function ProductStockPage() {
   const isPending = useNavigation().formMethod === 'POST'
   // Saving starts an empty form. An error after it leaves the form alone.
   const [savedAt, setSavedAt] = useState(0)
-  if (result && 'savedAt' in result && result.savedAt !== savedAt) setSavedAt(result.savedAt)
+  if (result && 'savedAt' in result && result.savedAt && result.savedAt !== savedAt) setSavedAt(result.savedAt)
   const [params] = useSearchParams()
   const isOlderPage = params.has('before')
   const name = `${product.category.name} ${product.variant.name}`
@@ -31,8 +31,8 @@ export function ProductStockPage() {
         <p className={styles.stock}>المتاح دلوقتي: {formatWeight(product.stockGrams)}</p>
       </div>
       <StockForm key={savedAt} stockGrams={product.stockGrams} isPending={isPending}>
-        {!isPending && result && 'error' in result && <ErrorMessage>{result.error}</ErrorMessage>}
-        {!isPending && result && 'message' in result && <SuccessMessage>{result.message}</SuccessMessage>}
+        {!isPending && result && 'error' in result && result.error && <ErrorMessage>{result.error}</ErrorMessage>}
+        {!isPending && result && 'message' in result && result.message && <SuccessMessage>{result.message}</SuccessMessage>}
       </StockForm>
       <section>
         <h2>سجل الحركات</h2>

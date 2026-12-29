@@ -1,0 +1,27 @@
+.badge {
+  display: inline-block;
+  padding-inline: var(--space-3);
+  border: 1px solid currentcolor;
+  border-radius: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge[data-status='new'] {
+  border-color: var(--color-brand);
+  color: #fff;
+  background: var(--color-brand);
+}
+
+.badge[data-status='preparing'],
+.badge[data-status='out_for_delivery'] {
+  color: var(--color-brand);
+}
+
+.badge[data-status='delivered'] {
+  color: var(--color-success);
+}
+
+.badge[data-status='cancelled'] {
+  color: var(--color-text-muted);
+}

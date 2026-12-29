@@ -3,8 +3,10 @@ import { Button } from '../ui/Button.tsx'
 import styles from './AdminHeader.module.css'
 
 const PAGES = [
+  { to: '/orders', label: 'الأوردرات' },
   { to: '/products', label: 'الأصناف' },
   { to: '/catalog', label: 'الكتالوج' },
+  { to: '/settings', label: 'الإعدادات' },
 ]
 
 type Props = { userName: string; isLoggingOut: boolean }

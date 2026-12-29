@@ -1,0 +1,19 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
