@@ -77,6 +77,19 @@ jobs:
           npx prisma contract emit
           npx prisma migration check
           git diff --exit-code
+      # An empty database does not show whether the migrations continue from the released ones.
+      - name: Update a database from the released version
+        env:
+          RELEASED: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          git fetch --depth 1 origin "$RELEASED"
+          git worktree add --detach ../../released "$RELEASED"
+          if [ -d ../../released/server/migrations ]; then
+            ln -s "$PWD/node_modules" ../../released/server/node_modules
+            (cd ../../released/server && npm run db:migrate)
+          fi
+          npm run db:migrate
+          npx prisma db verify
 
   images:
     name: Build and test images

@@ -68,6 +68,8 @@ services:
     profiles: [migrate]
     environment:
       DATABASE_URL: *database_url
+      # Give up instead of making the live site wait behind a table that is in use.
+      PGOPTIONS: -c lock_timeout=10s
     depends_on:
       db:
         condition: service_healthy

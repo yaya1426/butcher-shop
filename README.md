@@ -29,7 +29,7 @@ docker compose -f docker-compose.dev.yml restart server
 
 ### تغيير شكل قاعدة البيانات
 
-السيرفر بيطبق الـ migrations الموجودة كل ما الـ service بتاعته تبدأ في التطوير. لعمل migration جديدة، عدّل `server/src/data/contract.prisma`، وبعدها بالترتيب:
+في التطوير، السيرفر بيطبق الـ migrations الموجودة كل ما الـ service بتاعته تبدأ. لو ما قدرش، بيكتب `WARNING` في الـ logs ويكمل. لعمل migration جديدة، عدّل `server/src/data/contract.prisma`، وبعدها بالترتيب:
 
 ```bash
 docker compose -f docker-compose.dev.yml exec server npx prisma contract emit
@@ -74,7 +74,7 @@ docker compose -f docker-compose.dev.yml exec server npm test
 
 لو أي خطوة فشلت، النشر بيقف. ولو النسخة الجديدة ما اشتغلتش على السيرفر، النسخة اللي قبلها بترجع لوحدها. الـ pull request بيعمل الفحص والتجربة بس. تعديل ملفات `.md` لوحدها ما بيعملش نشر.
 
-الـ rollback بيرجّع الكود، مش قاعدة البيانات. لو تحديث القاعدة نفسه فشل، ما بيسيبش أي تغيير، وتفاصيله في `/docker/butcher-shop/migrate.log` على السيرفر.
+الـ rollback بيرجّع الكود، مش قاعدة البيانات. ولو عايز ترجع في commit فيه migration، رجّع الكود بس وسيب `server/migrations` وملفات `contract.*` زي ما هي، أو اعمل migration جديدة. لو اتمسحت، النشر هيقف لأن القاعدة أحدث من الكود. لو تحديث القاعدة نفسه فشل، ما بيسيبش أي تغيير، وتفاصيله في `/docker/butcher-shop/migrate.log` على السيرفر.
 
 ### على السيرفر
 
