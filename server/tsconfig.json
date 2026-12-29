@@ -4,10 +4,7 @@
     "lib": ["ES2024"],
     "module": "nodenext",
     "types": ["node"],
-    "rootDir": "src",
-    "outDir": "dist",
-    "noEmitOnError": true,
-    "sourceMap": true,
+    "noEmit": true,
     "skipLibCheck": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -23,5 +20,5 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src", "test", "prisma.config.ts"]
 }

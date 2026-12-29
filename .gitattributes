@@ -1,0 +1,6 @@
+# Written by Prisma. GitHub collapses them in diffs.
+server/src/data/contract.json linguist-generated
+server/src/data/contract.d.ts linguist-generated
+server/migrations/app/*/ops.json linguist-generated
+server/migrations/app/*/migration.json linguist-generated
+server/migrations/snapshots/** linguist-generated

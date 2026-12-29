@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["node", "import", "typescript", "oxc"],
+  "ignorePatterns": ["migrations"],
   "options": {
     "typeAware": true
   },
@@ -18,6 +19,10 @@
     "typescript/no-misused-promises": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/switch-exhaustiveness-check": "error",
+    "typescript/no-floating-promises": [
+      "error",
+      { "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": "test" }] }
+    ],
     "oxc/no-async-endpoint-handlers": "off"
   }
 }

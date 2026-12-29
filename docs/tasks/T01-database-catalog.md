@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **الحالة** | To Do |
+| **الحالة** | In Progress |
 | **الجزء** | Backend + Infra |
 | **الـ branch** | `t01-database-catalog` |
 | **المواصفات** | [backend.md](../backend.md)، و[database.md](../database.md)، و[architecture.md](../architecture.md) (قرار 5 و6 و7) |
@@ -80,3 +80,4 @@
 | --- | --- | --- |
 | 2026-12-29 | To Do | الخطة اتكتبت ومستنية الموافقة |
 | 2026-12-29 | To Do | الخطة اتعدلت: Prisma 8 بدل SQL مباشر، وهيكل الطبقات، والـ migrations خطوة لوحدها في النشر |
+| 2026-12-29 | In Progress | التنفيذ بدأ على `t01-database-catalog` |

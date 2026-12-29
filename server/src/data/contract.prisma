@@ -1,0 +1,46 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+/// Kind of meat: Angus, Wagyu.
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  sortOrder Int       @default(0) @map("sort_order")
+  products  Product[]
+
+  @@map("categories")
+}
+
+/// Cut: mince, cubes, steak. One list shared by all categories.
+model Variant {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  sortOrder Int       @default(0) @map("sort_order")
+  products  Product[]
+
+  @@map("variants")
+}
+
+/// What is sold: one category in one cut, with its own price and stock.
+model Product {
+  id                 Int      @id @default(autoincrement())
+  categoryId         Int      @map("category_id")
+  variantId          Int      @map("variant_id")
+  description        String?
+  imageUrl           String?  @map("image_url")
+  pricePerKgPiasters Int      @map("price_per_kg_piasters")
+  stockGrams         Int      @default(0) @map("stock_grams")
+  isActive           Boolean  @default(true) @map("is_active")
+  createdAt          DateTime @default(now()) @map("created_at")
+  category           Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variant            Variant  @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([categoryId, variantId])
+  @@check(expression: sql`stock_grams >= 0`, name: "products_stock_not_negative")
+  @@check(expression: sql`price_per_kg_piasters > 0`, name: "products_price_positive")
+  @@map("products")
+}

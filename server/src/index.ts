@@ -1,22 +1,16 @@
-import express from 'express'
-import { pool } from './db.ts'
+import { app } from './app.ts'
+import { db } from './data/db.ts'
 
-const app = express()
 const port = Number(process.env.PORT ?? 3000)
 
-app.use(express.json())
-
-app.get('/api/health', async (_req, res) => {
-  try {
-    await pool.query('SELECT 1')
-    res.json({ status: 'ok', database: 'ok' })
-  } catch (error) {
-    console.error('Health check failed:', error)
-    res.status(503).json({ status: 'error', database: 'unreachable' })
-  }
-})
-
-app.listen(port, (error) => {
+const server = app.listen(port, (error) => {
   if (error) throw error
   console.log(`Server listening on http://localhost:${port}`)
 })
+
+// Docker sends SIGTERM on every deploy: finish the running requests, then disconnect.
+function shutdown() {
+  server.close(() => void db.close())
+}
+process.once('SIGTERM', shutdown)
+process.once('SIGINT', shutdown)
