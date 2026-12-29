@@ -1,0 +1,59 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  padding-block-start: 2rem;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+/* The line to the step before. */
+.step + .step::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0.7rem;
+  inset-inline: -50% 50%;
+  block-size: 4px;
+  background: var(--color-border);
+}
+
+.step::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 0.8rem);
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.step[data-done='true']::before,
+.step[data-done='true']::after {
+  background: var(--color-brand);
+}
+
+.step[data-done='true']::after {
+  content: '✓';
+  line-height: 1.6rem;
+  color: #fff;
+}
+
+.step[aria-current='step'] {
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.cancelled {
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  font-weight: 600;
+  color: var(--color-error);
+  background: var(--color-error-background);
+}

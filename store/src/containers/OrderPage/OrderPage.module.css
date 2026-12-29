@@ -1,0 +1,22 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+  max-inline-size: 42rem;
+  margin-inline: auto;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-size);
+}
+
+.delivery {
+  overflow-wrap: anywhere;
+}
+
+.question {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
+}

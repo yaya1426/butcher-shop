@@ -1,0 +1,20 @@
+.totals {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.totals dd {
+  margin: 0;
+}
+
+.total {
+  font-size: 1.25rem;
+  font-weight: 700;
+}

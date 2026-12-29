@@ -7,22 +7,23 @@
 | [T01](T01-database-catalog.md) | أساس السيرفر بـ Prisma وجداول الكتالوج | Published | 2026-12-29 |
 | [T02](T02-admin-login.md) | دخول الأدمن | Verified | 2026-12-29 |
 | [T03](T03-admin-catalog.md) | إدارة الكتالوج | Verified | 2026-12-29 |
-| [T04](T04-stock.md) | المخزون | To Do | 2026-12-29 |
-| [T05](T05-product-images.md) | صور الأصناف | To Do | 2026-12-29 |
-| [T06](T06-store-catalog.md) | تصفح المتجر | To Do | 2026-12-29 |
-| [T07](T07-customer-account.md) | حساب العميل | To Do | 2026-12-29 |
-| [T08](T08-delivery-settings.md) | إعدادات التوصيل | To Do | 2026-12-29 |
-| [T09](T09-cart.md) | السلة | To Do | 2026-12-29 |
-| [T10](T10-checkout.md) | تأكيد الأوردر | To Do | 2026-12-29 |
-| [T11](T11-my-orders.md) | أوردرات العميل | To Do | 2026-12-29 |
-| [T12](T12-admin-orders.md) | إدارة الأوردرات | To Do | 2026-12-29 |
+| [T04](T04-stock.md) | المخزون | Verified | 2026-12-29 |
+| [T05](T05-product-images.md) | صور الأصناف | Verified | 2026-12-29 |
+| [T06](T06-store-catalog.md) | تصفح المتجر | Verified | 2026-12-29 |
+| [T07](T07-customer-account.md) | حساب العميل | Verified | 2026-12-29 |
+| [T08](T08-delivery-settings.md) | إعدادات التوصيل | Verified | 2026-12-29 |
+| [T09](T09-cart.md) | السلة | Verified | 2026-12-29 |
+| [T10](T10-checkout.md) | تأكيد الأوردر | Verified | 2026-12-29 |
+| [T11](T11-my-orders.md) | أوردرات العميل | Verified | 2026-12-29 |
+| [T12](T12-admin-orders.md) | إدارة الأوردرات | Verified | 2026-12-29 |
 | [T13](T13-order-alerts.md) | تنبيه الأوردرات وفتح الطلب | To Do | 2026-12-29 |
 | [T14](T14-production-readiness.md) | تجهيز السيرفر للعملاء | To Do | 2026-12-29 |
 | [T15](T15-launch.md) | الإطلاق | To Do | 2026-12-29 |
+| [T16](T16-demo.md) | نسخة العرض | Verified | 2026-12-29 |
 
 ## الطريق للإطلاق
 
-T15 هي اللحظة اللي عملاء حقيقيين يقدروا يطلبوا فيها. الطلب بيفضل مقفول على اللايف لحد ساعتها، فكل تاسك قبلها تقدر تتنشر من غير ما يوصل أوردر محدش شايفه.
+الموقع اللايف دلوقتي نسخة عرض ([T16](T16-demo.md))، والطلب فيها مفتوح ببيانات تجريبية. T15 هي اللحظة اللي عملاء حقيقيين يقدروا يطلبوا فيها، وقبلها لازم نسخة العرض تتقفل.
 
 ```mermaid
 flowchart LR

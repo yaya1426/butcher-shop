@@ -33,6 +33,7 @@ services:
       npm run dev"
     environment:
       PORT: 3000
+      DEMO_ACCOUNTS: "true"
       DATABASE_URL: postgres://butcher_shop:local_dev_only@db:5432/butcher_shop
       PRISMA_DISABLE_TELEMETRY: 1
     ports:

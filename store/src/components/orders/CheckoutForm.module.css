@@ -1,0 +1,18 @@
+.form {
+  display: grid;
+  gap: var(--space-6);
+  margin-block-start: var(--space-4);
+}
+
+.fields,
+.summary {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+@media (width >= 60rem) {
+  .form {
+    grid-template-columns: 1fr 24rem;
+  }
+}

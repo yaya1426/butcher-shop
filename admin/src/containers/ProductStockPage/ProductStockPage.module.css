@@ -1,0 +1,22 @@
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-size);
+}
+
+.stock {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}

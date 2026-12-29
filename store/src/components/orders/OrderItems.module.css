@@ -1,0 +1,22 @@
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.details {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.details p {
+  color: var(--color-text-muted);
+}

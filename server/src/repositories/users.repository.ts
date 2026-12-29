@@ -16,6 +16,24 @@ export async function lockUserWithPassword(id: number, passwordHash: string, tx:
   return (await user.updateAndCount({ passwordHash })) === 1
 }
 
+/** Creates the account, or makes the one with this email the same again. */
+export function saveDemoUser(
+  user: { name: string; email: string; phone: string | null; role: Role; passwordHash: string },
+  on: Connection = db,
+) {
+  const { email: _, ...update } = user
+  return on.orm.public.User.upsert({ create: user, update, conflictOn: ['email'] })
+}
+
+export function createCustomer(customer: {
+  name: string
+  email: string
+  phone: string
+  passwordHash: string
+}) {
+  return db.orm.public.User.create({ ...customer, role: 'customer' })
+}
+
 /** Creates the admin, or turns the account with this email into one. */
 export function saveAdmin(
   admin: { name: string; email: string; passwordHash: string },

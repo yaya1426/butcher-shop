@@ -1,5 +1,6 @@
-import { Router } from 'express'
+import express, { Router } from 'express'
 import { z } from 'zod'
+import { AppError } from '../errors.ts'
 import * as catalog from '../services/products.service.ts'
 import { id, idParams, MAX_INT } from './request-shapes.ts'
 
@@ -56,4 +57,20 @@ adminCatalogRoutes.post('/products', async (req, res) => {
 adminCatalogRoutes.patch('/products/:id', async (req, res) => {
   const { id: productId } = idParams.parse(req.params)
   res.json({ product: await catalog.changeProduct(productId, productChangesBody.parse(req.body)) })
+})
+
+/** The photo itself is the body, without a form around it. */
+const photoBody = express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '10mb' })
+
+adminCatalogRoutes.put('/products/:id/image', photoBody, async (req, res) => {
+  const { id: productId } = idParams.parse(req.params)
+  const photo: unknown = req.body
+  if (!Buffer.isBuffer(photo)) {
+    throw new AppError('INVALID_REQUEST', 'اختار صورة JPEG أو PNG أو WebP.')
+  }
+  res.json({ product: await catalog.changeProductImage(productId, photo) })
+})
+adminCatalogRoutes.delete('/products/:id/image', async (req, res) => {
+  await catalog.removeProductImage(idParams.parse(req.params).id)
+  res.status(204).end()
 })

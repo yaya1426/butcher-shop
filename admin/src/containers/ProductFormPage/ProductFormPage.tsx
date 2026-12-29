@@ -3,6 +3,7 @@ import { ProductForm } from '../../components/products/ProductForm.tsx'
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
 import type { editProductLoader, newProductLoader, saveProductAction } from './ProductFormPage.data.ts'
+import { ProductImageSection } from './ProductImageSection.tsx'
 
 export function ProductFormPage() {
   const { product, categories, variants } = useLoaderData<typeof newProductLoader | typeof editProductLoader>()
@@ -33,6 +34,7 @@ export function ProductFormPage() {
         isPending={navigation.formMethod === 'POST'}
         backTo={`/products${search}`}
       />
+      {product && <ProductImageSection product={product} />}
     </>
   )
 }

@@ -10,7 +10,9 @@ export type Product = {
   category: Label
   variant: Label
   description: string | null
+  imageUrl: string | null
   pricePerKgPiasters: number
+  stockGrams: number
   isActive: boolean
 }
 
@@ -43,3 +45,8 @@ export const updateProduct = (
   id: string | number,
   body: { description?: string; pricePerKgPiasters?: number; isActive?: boolean },
 ) => request(`/admin/products/${id}`, { method: 'PATCH', body })
+
+export const saveProductImage = (id: string, photo: File) =>
+  request(`/admin/products/${encodeURIComponent(id)}/image`, { method: 'PUT', body: photo })
+export const removeProductImage = (id: string) =>
+  request(`/admin/products/${encodeURIComponent(id)}/image`, { method: 'DELETE' })

@@ -19,3 +19,13 @@ export async function fetchCurrentUser(signal?: AbortSignal) {
     throw error
   }
 }
+
+export type DemoAccount = { email: string; password: string }
+
+/** Null on a real shop. A failure only hides the hint. */
+export async function fetchDemoAccount(signal: AbortSignal) {
+  const answer = await request<{ accounts: { admin: DemoAccount } | null }>('/demo-accounts', { signal }).catch(
+    () => null,
+  )
+  return answer?.accounts?.admin ?? null
+}

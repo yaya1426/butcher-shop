@@ -5,6 +5,8 @@ import {
   fetchCategories,
   fetchProduct,
   fetchVariants,
+  removeProductImage,
+  saveProductImage,
   updateProduct,
 } from '../../api/catalog.ts'
 import { readText } from '../../lib/form.ts'
@@ -47,4 +49,24 @@ export async function saveProductAction({ request, params }: ActionFunctionArgs)
   // Back to the list as it was. After adding, only if the new product is in it.
   const { search } = new URL(request.url)
   return redirect(params.id || !search ? `/products${search}` : `/products?category=${readText(form, 'categoryId')}`)
+}
+
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024
+
+/** Its own address, so that saving a photo does not touch the form. */
+export async function imageAction({ request, params }: ActionFunctionArgs) {
+  const id = params.id ?? ''
+  try {
+    if (request.method === 'DELETE') {
+      await removeProductImage(id)
+    } else {
+      const photo = (await request.formData()).get('photo')
+      if (!(photo instanceof File)) return formError('اختار صورة الأول.')
+      if (photo.size > MAX_PHOTO_BYTES) return formError('الصورة أكبر من 10 ميجا. اختار صورة أصغر.')
+      await saveProductImage(id, photo)
+    }
+    return { error: undefined }
+  } catch (error) {
+    return toActionError(error)
+  }
 }
