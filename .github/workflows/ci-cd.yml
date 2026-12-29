@@ -177,8 +177,10 @@ jobs:
         run: |
           app=/docker/butcher-shop
           ssh vps "mkdir -p $app"
-          scp docker-compose.yml "vps:$app/docker-compose.next.yml"
-          scp deploy/deploy.sh "vps:$app/deploy.sh"
+          # Under names of their own: an earlier deploy may still be using its files.
+          scp docker-compose.yml "vps:$app/docker-compose.$IMAGE_TAG.yml"
+          scp deploy/deploy.sh "vps:$app/deploy.$IMAGE_TAG.sh"
+          ssh vps "mv $app/deploy.$IMAGE_TAG.sh $app/deploy.sh"
 
           # Lets the VPS download the images. The token expires when this job ends.
           echo "$GITHUB_TOKEN" | ssh vps "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"

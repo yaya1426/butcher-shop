@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on the VPS. GitHub Actions copies this file here together with the new
-# docker-compose.next.yml, then calls it with these variables set:
+# docker-compose.$IMAGE_TAG.yml, then calls it with these variables set:
 #   IMAGE_PREFIX  IMAGE_TAG  STORE_DOMAIN  ADMIN_DOMAIN
 #
 # Updates the database, then starts the new version and waits until it is healthy. If either
@@ -13,8 +13,16 @@ umask 077
 exec 9> .deploy.lock
 if ! flock -n 9; then
   echo "Another deploy is still running."
+  rm -f "docker-compose.$IMAGE_TAG.yml"
   exit 1
 fi
+mv "docker-compose.$IMAGE_TAG.yml" docker-compose.next.yml
+
+# Copies a file in one step, so an interrupted deploy never leaves half of one.
+copy() {
+  cp "$1" "$2.tmp"
+  mv "$2.tmp" "$2"
+}
 
 start() {
   docker compose up --detach --wait --wait-timeout 180 --remove-orphans
@@ -59,8 +67,8 @@ unset IMAGE_PREFIX IMAGE_TAG STORE_DOMAIN ADMIN_DOMAIN
 # The rollback files hold the last version that worked. They exist only from here until the
 # new version works, so finding them means that a deploy was interrupted: keep them then.
 if [ -f docker-compose.yml ] && [ ! -f docker-compose.rollback.yml ]; then
-  cp .env .env.rollback
-  cp docker-compose.yml docker-compose.rollback.yml
+  copy .env .env.rollback
+  copy docker-compose.yml docker-compose.rollback.yml
 fi
 
 if ! migrate; then
@@ -87,8 +95,8 @@ fi
 if [ -f docker-compose.rollback.yml ]; then
   # Without a pull: its images are still here, and the registry may be what failed.
   echo "Restoring the previous version."
-  cp .env.rollback .env
-  cp docker-compose.rollback.yml docker-compose.yml
+  copy .env.rollback .env
+  copy docker-compose.rollback.yml docker-compose.yml
   if start; then
     rm -f docker-compose.rollback.yml .env.rollback
     echo "The previous version is running again."
