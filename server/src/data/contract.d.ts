@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'724cba01bab94be0b8ba5120a6245f513ebb303baedd239e3863e742d2681b10'>;
+  StorageHashBase<'6a42f74694314611276f3ff475c900246c1cb1481fa949f88a034858227b75e2'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
@@ -341,8 +341,9 @@ export namespace Models {
     stockGrams: FieldOutputTypes['public']['Product']['stockGrams'];
     variantId: FieldOutputTypes['public']['Product']['variantId'];
     category: public_Category;
+    stockMovements: public_StockMovement[];
     variant: public_Variant;
-    readonly [RelationKeys]?: 'category' | 'variant';
+    readonly [RelationKeys]?: 'category' | 'stockMovements' | 'variant';
   };
   export type public_Session = {
     createdAt: FieldOutputTypes['public']['Session']['createdAt'];
@@ -351,6 +352,17 @@ export namespace Models {
     userId: FieldOutputTypes['public']['Session']['userId'];
     user: public_User;
     readonly [RelationKeys]?: 'user';
+  };
+  export type public_StockMovement = {
+    changeGrams: FieldOutputTypes['public']['StockMovement']['changeGrams'];
+    createdAt: FieldOutputTypes['public']['StockMovement']['createdAt'];
+    id: FieldOutputTypes['public']['StockMovement']['id'];
+    productId: FieldOutputTypes['public']['StockMovement']['productId'];
+    reason: FieldOutputTypes['public']['StockMovement']['reason'];
+    userId: FieldOutputTypes['public']['StockMovement']['userId'];
+    product: public_Product;
+    user: public_User;
+    readonly [RelationKeys]?: 'product' | 'user';
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
@@ -361,7 +373,8 @@ export namespace Models {
     phone: FieldOutputTypes['public']['User']['phone'];
     role: FieldOutputTypes['public']['User']['role'];
     sessions: public_Session[];
-    readonly [RelationKeys]?: 'sessions';
+    stockMovements: public_StockMovement[];
+    readonly [RelationKeys]?: 'sessions' | 'stockMovements';
   };
   export type public_Variant = {
     id: FieldOutputTypes['public']['Variant']['id'];
@@ -377,6 +390,7 @@ export declare const models: {
     Category: Models.public_Category;
     Product: Models.public_Product;
     Session: Models.public_Session;
+    StockMovement: Models.public_StockMovement;
     User: Models.public_User;
     Variant: Models.public_Variant;
   };
@@ -603,6 +617,94 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly stock_movements: {
+              columns: {
+                readonly change_grams: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly product_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'stock_movements_product_id_idx_22a2b7d2';
+                  readonly prefix: 'stock_movements_product_id_idx';
+                  readonly columns: readonly ['product_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'stock_movements_user_id_idx_6c952402';
+                  readonly prefix: 'stock_movements_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['product_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'products';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'stock_movements';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly users: {
               columns: {
                 readonly created_at: {
@@ -707,6 +809,10 @@ type ContractBase = Omit<
     readonly categories: { readonly namespace: 'public' & NamespaceId; readonly model: 'Category' };
     readonly products: { readonly namespace: 'public' & NamespaceId; readonly model: 'Product' };
     readonly sessions: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
+    readonly stock_movements: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'StockMovement';
+    };
     readonly users: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
     readonly variants: { readonly namespace: 'public' & NamespaceId; readonly model: 'Variant' };
   };
@@ -808,6 +914,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly stockMovements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['productId'];
+                };
+              };
               readonly variant: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -886,6 +1003,73 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly StockMovement: {
+            readonly fields: {
+              readonly changeGrams: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly productId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+            };
+            readonly relations: {
+              readonly product: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Product';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['productId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'stock_movements';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly changeGrams: { readonly column: 'change_grams' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly productId: { readonly column: 'product_id' };
+                readonly reason: { readonly column: 'reason' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
           readonly User: {
             readonly fields: {
               readonly createdAt: {
@@ -926,6 +1110,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Session';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly stockMovements: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'StockMovement';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {

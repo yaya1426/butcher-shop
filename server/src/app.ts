@@ -2,6 +2,7 @@ import express from 'express'
 import { handleErrors, notFound } from './middleware/errors.ts'
 import { requireAdmin, requireUser } from './middleware/session.ts'
 import { adminCatalogRoutes } from './routes/admin-catalog.routes.ts'
+import { adminStockRoutes } from './routes/admin-stock.routes.ts'
 import { authRoutes } from './routes/auth.routes.ts'
 import { healthRoutes } from './routes/health.routes.ts'
 
@@ -19,6 +20,7 @@ app.use('/api/admin', requireUser, requireAdmin)
 app.use(express.json({ reviver: refuseNullCharacters }))
 app.use('/api/auth', authRoutes)
 app.use('/api/admin', adminCatalogRoutes)
+app.use('/api/admin', adminStockRoutes)
 
 app.use(notFound)
 app.use(handleErrors)

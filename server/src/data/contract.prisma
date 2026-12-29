@@ -17,6 +17,7 @@ model User {
   role         String
   createdAt    DateTime  @default(now()) @map("created_at")
   sessions     Session[]
+  stockMovements StockMovement[]
 
   @@check(expression: sql`role IN ('customer', 'admin')`, name: "users_role_known")
   @@map("users")
@@ -67,9 +68,28 @@ model Product {
   createdAt          DateTime @default(now()) @map("created_at")
   category           Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variant            Variant  @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  stockMovements     StockMovement[]
 
   @@unique([categoryId, variantId])
   @@check(expression: sql`stock_grams >= 0`, name: "products_stock_not_negative")
   @@check(expression: sql`price_per_kg_piasters > 0`, name: "products_price_positive")
   @@map("products")
+}
+
+/// Every change to a product's stock. They always add up to products.stock_grams.
+model StockMovement {
+  id          Int      @id @default(autoincrement())
+  productId   Int      @map("product_id")
+  userId      Int      @map("user_id")
+  changeGrams Int      @map("change_grams")
+  reason      String
+  createdAt   DateTime @default(now()) @map("created_at")
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([productId])
+  @@index([userId])
+  @@check(expression: sql`change_grams <> 0`, name: "stock_movements_change_not_zero")
+  @@check(expression: sql`reason IN ('restock', 'waste', 'correction', 'sale', 'weight_adjustment', 'order_cancelled')`, name: "stock_movements_reason_known")
+  @@map("stock_movements")
 }

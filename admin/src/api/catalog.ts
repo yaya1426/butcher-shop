@@ -11,6 +11,7 @@ export type Product = {
   variant: Label
   description: string | null
   pricePerKgPiasters: number
+  stockGrams: number
   isActive: boolean
 }
 

@@ -14,6 +14,8 @@ import {
   saveProductAction,
 } from './containers/ProductFormPage/ProductFormPage.data.ts'
 import { ProductFormPage } from './containers/ProductFormPage/ProductFormPage.tsx'
+import { productStockAction, productStockLoader } from './containers/ProductStockPage/ProductStockPage.data.ts'
+import { ProductStockPage } from './containers/ProductStockPage/ProductStockPage.tsx'
 import { productsAction, productsLoader } from './containers/ProductsPage/ProductsPage.data.ts'
 import { ProductsPage } from './containers/ProductsPage/ProductsPage.tsx'
 
@@ -47,6 +49,12 @@ export const router = createBrowserRouter([
                 loader: editProductLoader,
                 action: saveProductAction,
                 Component: ProductFormPage,
+              },
+              {
+                path: 'products/:id/stock',
+                loader: productStockLoader,
+                action: productStockAction,
+                Component: ProductStockPage,
               },
               { path: 'catalog', loader: catalogLoader, action: catalogAction, Component: CatalogPage },
               { path: '*', Component: NotFoundPage },
