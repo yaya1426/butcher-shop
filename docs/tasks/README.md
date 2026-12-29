@@ -4,7 +4,7 @@
 
 | التاسك | العنوان | الحالة | آخر تحديث |
 | --- | --- | --- | --- |
-| [T01](T01-database-catalog.md) | أساس السيرفر بـ Prisma وجداول الكتالوج | Implemented | 2026-12-29 |
+| [T01](T01-database-catalog.md) | أساس السيرفر بـ Prisma وجداول الكتالوج | Verified | 2026-12-29 |
 | [T02](T02-admin-login.md) | دخول الأدمن | To Do | 2026-12-29 |
 | [T03](T03-admin-catalog.md) | إدارة الكتالوج | To Do | 2026-12-29 |
 | [T04](T04-stock.md) | المخزون | To Do | 2026-12-29 |
