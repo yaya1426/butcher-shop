@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **الحالة** | Verified |
+| **الحالة** | Published |
 | **الجزء** | Backend + Infra |
 | **الـ branch** | `t01-database-catalog` |
 | **المواصفات** | [backend.md](../backend.md)، و[database.md](../database.md)، و[architecture.md](../architecture.md) (قرار 5 و6 و7) |
@@ -78,8 +78,8 @@
 
 بعد النشر (Published):
 
-- [ ] الـ workflow نجح، و`/api/health` بيرد `ok` على الموقع اللايف.
-- [ ] الجداول الثلاثة موجودة في قاعدة الـ production.
+- [x] الـ workflow نجح، و`/api/health` بيرد `ok` على الموقع اللايف.
+- [x] الجداول الثلاثة موجودة في قاعدة الـ production.
 
 ## السجل
 
@@ -90,3 +90,4 @@
 | 2026-12-29 | In Progress | التنفيذ بدأ على `t01-database-catalog` |
 | 2026-12-29 | Implemented | Prisma 8 والجداول الثلاثة والطبقات، والـ migrations في النشر والتطوير وGitHub Actions. نجح: `typecheck` و`lint` و`build` و8 اختبارات، وتجربة نشر محلية فيها النشر فوق النسخة اللايف، وإعادة النشر، وmigration فاشلة، ونسخة مكسورة رجعت للي قبلها. الـ workflow نفسه لسه ما اتشغلش على GitHub |
 | 2026-12-29 | Verified | كل شروط «قبل النشر» اتجربت على الـ images النهائية بـ `deploy.sh` الحقيقي على Linux، وفوق النسخة المنشورة حاليًا. كسر كل قاعدة في القاعدة بيوقع اختبارها. ريفيو مرتين من مراجع مستقل، واتصلحت 10 مشاكل، أهمها: migrations بتتفرع وما بتظهرش غير على الـ production، وrollback لنسخة ما اشتغلتش بعد نشر اتقطع. الـ workflow لسه ما اتشغلش على GitHub |
+| 2026-12-29 | Published | اتمرجت في `b298b8b`. أول محاولة نشر وقفت قبل السيرفر، لأن GHCR رفض أول رفع للـ image الجديدة، وإعادة نفس الـ job نجحت. اتأكدنا بـ `smoke-test.sh` و`/api/health` على اللايف، وبقراءة الجداول الثلاثة وقيودها من قاعدة الـ production |
