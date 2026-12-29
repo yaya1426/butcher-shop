@@ -1,5 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router'
-import { toActionError } from '../../api/action-error.ts'
+import { formError, toActionError } from '../../api/action-error.ts'
 import {
   createLabel,
   deleteLabel,
@@ -29,7 +29,7 @@ export async function catalogAction({ request }: ActionFunctionArgs) {
       await deleteLabel(kind, id)
     } else {
       const sortOrder = toLatinDigits(readText(form, 'sortOrder').trim())
-      if (!/^\d{1,4}$/.test(sortOrder)) return { error: 'الترتيب لازم يكون رقم صحيح من 0 لـ 9999.' }
+      if (!/^\d{1,4}$/.test(sortOrder)) return formError('الترتيب لازم يكون رقم صحيح من 0 لـ 9999.')
       const label = { name: readText(form, 'name'), sortOrder: Number(sortOrder) }
       await (id ? updateLabel(kind, id, label) : createLabel(kind, label))
     }

@@ -17,9 +17,11 @@ type Props = {
   variants: Label[]
   error?: string | undefined
   isPending: boolean
+  /** The list to go back to. */
+  backTo: string
 }
 
-export function ProductForm({ product, categories, variants, error, isPending }: Props) {
+export function ProductForm({ product, categories, variants, error, isPending, backTo }: Props) {
   return (
     <Form method="post" className={styles.form}>
       {!product && (
@@ -48,7 +50,7 @@ export function ProductForm({ product, categories, variants, error, isPending }:
         <Button type="submit" isPending={isPending}>
           {isPending ? 'بيحفظ…' : 'حفظ'}
         </Button>
-        <ButtonLink variant="secondary" to="/products">
+        <ButtonLink variant="secondary" to={backTo}>
           رجوع
         </ButtonLink>
       </FormActions>

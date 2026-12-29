@@ -1,5 +1,5 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'react-router'
-import { toActionError } from '../../api/action-error.ts'
+import { formError, toActionError } from '../../api/action-error.ts'
 import {
   createProduct,
   fetchCategories,
@@ -26,7 +26,9 @@ export async function saveProductAction({ request, params }: ActionFunctionArgs)
   const form = await request.formData()
   const pricePerKgPiasters = parsePounds(readText(form, 'price'))
   if (!pricePerKgPiasters) {
-    return { error: 'اكتب السعر بالأرقام وأكبر من صفر، وبحد أقصى رقمين بعد العلامة. مثلًا 400 أو 400.50' }
+    return formError(
+      'اكتب السعر بالأرقام وأكبر من صفر، وبحد أقصى رقمين بعد العلامة. مثلًا 400 أو 400.50',
+    )
   }
   const details = { pricePerKgPiasters, description: readText(form, 'description') }
   try {
@@ -42,5 +44,6 @@ export async function saveProductAction({ request, params }: ActionFunctionArgs)
   } catch (error) {
     return toActionError(error)
   }
-  return redirect('/products')
+  // Back to the list as it was, with its filter.
+  return redirect(`/products${new URL(request.url).search}`)
 }

@@ -19,13 +19,18 @@ export function CatalogSection({ kind, title, hint, labels }: Props) {
   const fetcher = useFetcher<typeof catalogAction>({ key: `${kind}-${lastDialog?.number ?? 0}` })
   const result = fetcher.data
   const isPending = fetcher.state !== 'idle'
-  const isSaved = result !== undefined && 'savedDialog' in result && result.savedDialog === lastDialog?.number
+  // The dialog stays until the list behind it shows the change.
+  const isSaved =
+    !isPending && result && 'savedDialog' in result && result.savedDialog === lastDialog?.number
   const [closedDialog, setClosedDialog] = useState(0)
   const dialog = isSaved || lastDialog?.number === closedDialog ? undefined : lastDialog
 
   const open = (intent: OpenDialog['intent'], label: OpenDialog['label']) =>
     setDialog({ number: (lastDialog?.number ?? 0) + 1, intent, label })
-  const close = () => setClosedDialog(lastDialog?.number ?? 0)
+  const close = () => {
+    // Not while saving: a refusal would go unseen.
+    if (!isPending) setClosedDialog(lastDialog?.number ?? 0)
+  }
 
   return (
     <section aria-label={title} className={styles.section}>
@@ -57,7 +62,7 @@ export function CatalogSection({ kind, title, hint, labels }: Props) {
               <Button type="submit" isPending={isPending}>
                 {dialog.intent === 'save' ? 'حفظ' : 'مسح'}
               </Button>
-              <Button variant="secondary" onClick={close}>
+              <Button variant="secondary" disabled={isPending} onClick={close}>
                 رجوع
               </Button>
             </FormActions>

@@ -62,7 +62,7 @@ test('the same combination cannot be added twice, even at the same moment', asyn
 })
 
 test('a name cannot be repeated by adding spaces', async () => {
-  for (const name of ['أنجس', '  أنجس ', '\tأنجس\n']) {
+  for (const name of ['أنجس', '  أنجس ', '\tأنجس\n', '\u200fأنجس\u200b']) {
     assertError(await send('POST', '/categories', { name, sortOrder: 0 }), 409, 'ALREADY_EXISTS')
   }
   await send('POST', '/variants', { name: 'كباب حلة', sortOrder: 0 })
@@ -74,8 +74,11 @@ test('a name can be changed, but not to one that is taken or empty', async () =>
   const rename = (id: number, name: string) => send('PUT', `/categories/${id}`, { name, sortOrder: 5 })
   assertError(await rename(wagyu, 'أنجس'), 409, 'ALREADY_EXISTS')
   assertError(await rename(wagyu, '  '), 400, 'INVALID_REQUEST')
+  assertError(await rename(wagyu, '\u200b'), 400, 'INVALID_REQUEST')
   assertError(await rename(999_999, 'جديد'), 404, 'NOT_FOUND')
-  assert.equal((await rename(wagyu, 'واجيو ياباني')).body.category.name, 'واجيو ياباني')
+  await rename(wagyu, 'واجيو ياباني')
+  const { categories } = (await send('GET', '/categories')).body
+  assert.deepEqual(categories.at(-1), { id: wagyu, name: 'واجيو ياباني', sortOrder: 5 })
 })
 
 test('prices that make no sense are refused, for new and existing products', async () => {
@@ -131,10 +134,30 @@ test('products come in the order of their category, then their variant', async (
   )
 })
 
+test('changing a variant leaves the categories alone', async () => {
+  const variant = { name: 'مفروم ناعم', sortOrder: 3 }
+  assert.equal((await send('PUT', `/variants/${mince}`, variant)).status, 200)
+  assert.deepEqual((await send('GET', '/variants')).body.variants, [{ id: mince, ...variant }])
+  assert.equal((await send('GET', '/categories')).body.categories[0].name, 'أنجس')
+})
+
 test('visitors and customers are kept out', async () => {
-  for (const path of ['/categories', '/variants', '/products']) {
-    assert.equal((await api.request(`/api/admin${path}`)).status, 401)
-    assert.equal((await send('GET', path, undefined, customer)).status, 403)
-    assert.equal((await send('POST', path, { name: 'x', sortOrder: 0 }, customer)).status, 403)
+  const { id } = (await addMince()).body.product
+  const endpoints: [string, string][] = [
+    ...['/categories', '/variants', '/products'].flatMap((path): [string, string][] => [
+      ['GET', path],
+      ['POST', path],
+    ]),
+    ...[`/categories/${angus}`, `/variants/${mince}`].flatMap((path): [string, string][] => [
+      ['PUT', path],
+      ['DELETE', path],
+    ]),
+    ['GET', `/products/${id}`],
+    ['PATCH', `/products/${id}`],
+  ]
+  for (const [method, path] of endpoints) {
+    const body = method === 'GET' ? undefined : { name: 'x', sortOrder: 0, isActive: false }
+    assertError(await api.request(`/api/admin${path}`, { method, body }), 401, 'NOT_LOGGED_IN')
+    assertError(await send(method, path, body, customer), 403, 'NOT_ALLOWED')
   }
 })

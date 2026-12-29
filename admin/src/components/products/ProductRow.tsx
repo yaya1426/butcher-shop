@@ -7,12 +7,13 @@ import styles from './ProductRow.module.css'
 
 type Props = {
   product: Product
+  editPath: string
   isPending: boolean
   error?: string | undefined
   onActiveChange: (isActive: boolean) => void
 }
 
-export function ProductRow({ product, isPending, error, onActiveChange }: Props) {
+export function ProductRow({ product, editPath, isPending, error, onActiveChange }: Props) {
   const name = `${product.category.name} ${product.variant.name}`
   return (
     <li className={styles.row}>
@@ -24,7 +25,7 @@ export function ProductRow({ product, isPending, error, onActiveChange }: Props)
         </p>
       </div>
       <div className={styles.actions}>
-        <ButtonLink variant="secondary" to={`/products/${product.id}`} aria-label={`تعديل ${name}`}>
+        <ButtonLink variant="secondary" to={editPath} aria-label={`تعديل ${name}`}>
           تعديل
         </ButtonLink>
         <Button

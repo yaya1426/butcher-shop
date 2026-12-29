@@ -73,8 +73,8 @@ export async function changeProduct(id: number, changes: ProductChanges) {
 }
 
 async function saveLabel<T>(input: LabelInput, save: (label: LabelInput) => Promise<T | null>) {
-  // Extra spaces would let the same name in twice.
-  const name = input.name.normalize('NFC').trim().replace(/\s+/g, ' ')
+  // Extra spaces, and the invisible marks in pasted text, would let the same name in twice.
+  const name = input.name.normalize('NFC').replace(/\p{Cf}/gu, '').trim().replace(/\s+/g, ' ')
   if (!name) throw new AppError('INVALID_REQUEST', 'اكتب الاسم.')
   try {
     const saved = await save({ name, sortOrder: input.sortOrder })

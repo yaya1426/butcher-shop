@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useLayoutEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import styles from './Dialog.module.css'
 
 type Props = { title: string; onClose: () => void; children: ReactNode }
@@ -14,13 +14,25 @@ export function Dialog({ title, onClose, children }: Props) {
     return () => dialog?.close()
   }, [])
 
+  // The parent decides, by no longer rendering the dialog. On the whole document, because the
+  // focus leaves the dialog when the button that has it is disabled.
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      onClose()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
       className={styles.dialog}
       onCancel={(event) => {
-        // The Escape key. The parent decides, by no longer rendering the dialog.
+        // The back gesture of phones.
         event.preventDefault()
         onClose()
       }}

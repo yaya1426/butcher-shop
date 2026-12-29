@@ -1,4 +1,4 @@
-import { useActionData, useLoaderData, useNavigation } from 'react-router'
+import { useActionData, useLoaderData, useLocation, useNavigation } from 'react-router'
 import { ProductForm } from '../../components/products/ProductForm.tsx'
 import { ButtonLink } from '../../components/ui/ButtonLink.tsx'
 import { PageMessage } from '../../components/ui/PageMessage.tsx'
@@ -8,6 +8,7 @@ export function ProductFormPage() {
   const { product, categories, variants } = useLoaderData<typeof newProductLoader | typeof editProductLoader>()
   const result = useActionData<typeof saveProductAction>()
   const navigation = useNavigation()
+  const { search } = useLocation()
 
   if (!product && (categories.length === 0 || variants.length === 0)) {
     return (
@@ -30,6 +31,7 @@ export function ProductFormPage() {
         variants={variants}
         error={result?.error}
         isPending={navigation.formMethod === 'POST'}
+        backTo={`/products${search}`}
       />
     </>
   )
