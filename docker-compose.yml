@@ -49,11 +49,7 @@ services:
     init: true
     environment:
       PORT: 3000
-      PGHOST: db
-      PGPORT: 5432
-      PGDATABASE: ${POSTGRES_DB:-butcher_shop}
-      PGUSER: ${POSTGRES_USER:-butcher_shop}
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      DATABASE_URL: &database_url postgres://${POSTGRES_USER:-butcher_shop}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-butcher_shop}
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +59,20 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  # Updates the database and exits. The profile keeps "up" from starting it: deploy.sh runs
+  # it before a new version, and never during a rollback, because an older version does not
+  # know the newer migrations.
+  migrate:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-migrate:${IMAGE_TAG:?Set IMAGE_TAG}
+    profiles: [migrate]
+    environment:
+      DATABASE_URL: *database_url
+      # Give up instead of making the live site wait behind a table that is in use.
+      PGOPTIONS: -c lock_timeout=10s
+    depends_on:
+      db:
+        condition: service_healthy
 
   store:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX}-store:${IMAGE_TAG:?Set IMAGE_TAG}

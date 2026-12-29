@@ -26,14 +26,15 @@ services:
     image: node:24-alpine
     init: true
     working_dir: /app
-    command: sh -c "npm install && npm run dev"
+    # Starts even if the migrations fail: planning a new one needs a running container.
+    command: >-
+      sh -c "npm install &&
+      { npx prisma db migrate || echo 'WARNING: the database is not up to date, see above.'; } &&
+      npm run dev"
     environment:
       PORT: 3000
-      PGHOST: db
-      PGPORT: 5432
-      PGDATABASE: butcher_shop
-      PGUSER: butcher_shop
-      PGPASSWORD: local_dev_only
+      DATABASE_URL: postgres://butcher_shop:local_dev_only@db:5432/butcher_shop
+      PRISMA_DISABLE_TELEMETRY: 1
     ports:
       - "3000:3000"
     volumes:

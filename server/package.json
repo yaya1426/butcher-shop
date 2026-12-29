@@ -4,15 +4,23 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "nodemon --watch src --ext ts --exec 'node src/index.ts'",
+    "dev": "nodemon --watch src --ext ts,json --exec 'node src/index.ts'",
     "start": "node --enable-source-maps dist/index.js",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "lint": "oxlint"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "lint": "oxlint",
+    "test": "node --test --test-concurrency=1 --test-global-setup=./test/global-setup.ts 'test/**/*.test.ts'",
+    "db:migrate": "prisma db migrate --no-advance-ref"
   },
   "dependencies": {
+    "@prisma/orm-family-sql": "8.0.1",
+    "@prisma/orm-framework": "8.0.1",
+    "@prisma/orm-postgres": "8.0.1",
+    "@prisma/orm-target-postgres": "8.0.1",
+    "@prisma/orm-toolchain": "8.0.1",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -21,6 +29,7 @@
     "nodemon": "^3.1.14",
     "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^7.1.2000",
+    "prisma": "8.0.1",
     "typescript": "~7.1.2"
   }
 }

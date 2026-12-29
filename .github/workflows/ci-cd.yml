@@ -45,6 +45,52 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
 
+  test:
+    name: Test server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    services:
+      db:
+        image: postgres:19-trixie
+        env:
+          POSTGRES_PASSWORD: ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DATABASE_URL: postgres://postgres:ci_only@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Check that the generated Prisma files are up to date
+        run: |
+          npx prisma contract emit
+          npx prisma migration check
+          git diff --exit-code
+      # An empty database does not show whether the migrations continue from the released ones.
+      - name: Update a database from the released version
+        env:
+          RELEASED: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          git fetch --depth 1 origin "$RELEASED"
+          git worktree add --detach ../../released "$RELEASED"
+          if [ -d ../../released/server/migrations ]; then
+            ln -s "$PWD/node_modules" ../../released/server/node_modules
+            (cd ../../released/server && npm run db:migrate)
+          fi
+          npm run db:migrate
+          npx prisma db verify
+
   images:
     name: Build and test images
     runs-on: ubuntu-latest
@@ -65,10 +111,13 @@ jobs:
         run: |
           hash=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext ci_only)
           echo "ADMIN_PASSWORD_HASH=$hash" >> "$GITHUB_ENV"
-          ADMIN_PASSWORD_HASH=$hash docker compose build
+          ADMIN_PASSWORD_HASH=$hash docker compose --profile migrate build
 
       - name: Start the app and test it
         run: |
+          docker compose run --rm migrate
+          # Fails unless the tables are exactly the ones the code expects.
+          docker compose run --rm migrate npx prisma db verify
           docker compose up --detach --wait --wait-timeout 120
           ./deploy/smoke-test.sh localhost admin.localhost --insecure
 
@@ -81,13 +130,13 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           # One at a time: pushing them together is denied while a package is still new.
-          for app in store admin server; do
+          for app in store admin server migrate; do
             docker compose push --quiet "$app"
           done
 
   deploy:
     name: Deploy to Hostinger
-    needs: [check, images]
+    needs: [check, test, images]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -128,8 +177,10 @@ jobs:
         run: |
           app=/docker/butcher-shop
           ssh vps "mkdir -p $app"
-          scp docker-compose.yml "vps:$app/docker-compose.next.yml"
-          scp deploy/deploy.sh "vps:$app/deploy.sh"
+          # Under names of their own: an earlier deploy may still be using its files.
+          scp docker-compose.yml "vps:$app/docker-compose.$IMAGE_TAG.yml"
+          scp deploy/deploy.sh "vps:$app/deploy.$IMAGE_TAG.sh"
+          ssh vps "mv $app/deploy.$IMAGE_TAG.sh $app/deploy.sh"
 
           # Lets the VPS download the images. The token expires when this job ends.
           echo "$GITHUB_TOKEN" | ssh vps "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"

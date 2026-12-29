@@ -1,19 +1,42 @@
 #!/usr/bin/env bash
-# Runs on the VPS. GitHub Actions uploads it to the app folder together with
-# docker-compose.next.yml, then calls it with these variables set:
+# Runs on the VPS. GitHub Actions copies this file here together with the new
+# docker-compose.$IMAGE_TAG.yml, then calls it with these variables set:
 #   IMAGE_PREFIX  IMAGE_TAG  STORE_DOMAIN  ADMIN_DOMAIN
 #
-# Starts the new version and waits until it is healthy. If it is not, the previous version
-# is started again and the script fails. The database volume is never touched.
+# Updates the database, then starts the new version and waits until it is healthy. If either
+# fails, the previous version is started again and the script fails. A failed database update
+# changes nothing; one that succeeded is not undone, so the previous version has to work with it.
 set -euo pipefail
 cd "$(dirname "$0")"
 umask 077
 
-: "${IMAGE_PREFIX:?}" "${IMAGE_TAG:?}" "${STORE_DOMAIN:?}" "${ADMIN_DOMAIN:?}"
+exec 9> .deploy.lock
+if ! flock -n 9; then
+  echo "Another deploy is still running."
+  rm -f "docker-compose.$IMAGE_TAG.yml"
+  exit 1
+fi
+mv "docker-compose.$IMAGE_TAG.yml" docker-compose.next.yml
+
+# Copies a file in one step, so an interrupted deploy never leaves half of one.
+copy() {
+  cp "$1" "$2.tmp"
+  mv "$2.tmp" "$2"
+}
 
 start() {
-  docker compose pull --quiet &&
-    docker compose up --detach --wait --wait-timeout 180 --remove-orphans
+  docker compose up --detach --wait --wait-timeout 180 --remove-orphans
+}
+
+# Uses the new version's files before they replace the running version's. Never part of a
+# rollback: an older version does not know the newer migrations.
+# Its image is large and only needed once, so it is removed right after.
+migrate() {
+  local status=0
+  docker compose --env-file .env.next --file docker-compose.next.yml \
+    run --rm --no-TTY --quiet-pull migrate > migrate.log 2>&1 || status=$?
+  docker image rm "$migrate_image" > /dev/null 2>&1 || true
+  return "$status"
 }
 
 # First deploy: generate the passwords. They exist only in this file on the VPS.
@@ -29,13 +52,6 @@ ENV
   mv .env.next .env
 fi
 
-# Keep the running version so it can be restored.
-rm -f .env.previous docker-compose.previous.yml
-if [ -f docker-compose.yml ]; then
-  cp .env .env.previous
-  cp docker-compose.yml docker-compose.previous.yml
-fi
-
 {
   grep -vE '^(IMAGE_PREFIX|IMAGE_TAG|STORE_DOMAIN|ADMIN_DOMAIN)=' .env
   echo "IMAGE_PREFIX=$IMAGE_PREFIX"
@@ -43,28 +59,47 @@ fi
   echo "STORE_DOMAIN=$STORE_DOMAIN"
   echo "ADMIN_DOMAIN=$ADMIN_DOMAIN"
 } > .env.next
-mv .env.next .env
-mv docker-compose.next.yml docker-compose.yml
 
-# The shell's values would override .env, also during a rollback.
+migrate_image=$IMAGE_PREFIX-migrate:$IMAGE_TAG
+# The shell's values would override the .env files, also during a rollback.
 unset IMAGE_PREFIX IMAGE_TAG STORE_DOMAIN ADMIN_DOMAIN
 
-if start; then
-  # Remove this app's old images, keeping a week of them.
-  docker image prune --all --force --filter "until=168h" \
-    --filter "label=org.opencontainers.image.source=https://github.com/yaya1426/butcher-shop" > /dev/null
-  echo "Deployed."
-  exit 0
+# The rollback files hold the last version that worked. They exist only from here until the
+# new version works, so finding them means that a deploy was interrupted: keep them then.
+if [ -f docker-compose.yml ] && [ ! -f docker-compose.rollback.yml ]; then
+  copy .env .env.rollback
+  copy docker-compose.yml docker-compose.rollback.yml
 fi
 
-# The workflow log is public, so container logs are not printed here.
-echo "The new version did not become healthy:"
-docker compose ps --all || true
+if ! migrate; then
+  echo "The database update failed. See migrate.log on the VPS."
+else
+  mv .env.next .env
+  mv docker-compose.next.yml docker-compose.yml
 
-if [ -f docker-compose.previous.yml ]; then
+  if docker compose pull --quiet && start; then
+    # The .previous files are from an older version of this script.
+    rm -f docker-compose.rollback.yml .env.rollback docker-compose.previous.yml .env.previous
+    # Remove this app's old images, keeping a week of them.
+    docker image prune --all --force --filter "until=168h" \
+      --filter "label=org.opencontainers.image.source=https://github.com/yaya1426/butcher-shop" > /dev/null
+    echo "Deployed."
+    exit 0
+  fi
+
+  # The workflow log is public, so container logs are not printed here.
+  echo "The new version did not become healthy:"
+  docker compose ps --all || true
+fi
+
+if [ -f docker-compose.rollback.yml ]; then
+  # Without a pull: its images are still here, and the registry may be what failed.
   echo "Restoring the previous version."
-  mv .env.previous .env
-  mv docker-compose.previous.yml docker-compose.yml
-  start && echo "The previous version is running again."
+  copy .env.rollback .env
+  copy docker-compose.rollback.yml docker-compose.yml
+  if start; then
+    rm -f docker-compose.rollback.yml .env.rollback
+    echo "The previous version is running again."
+  fi
 fi
 exit 1
