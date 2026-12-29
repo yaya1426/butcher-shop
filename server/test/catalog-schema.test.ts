@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, beforeEach, test } from 'node:test'
 import { db } from '../src/data/db.ts'
+import { emptyDatabase } from './helpers/database.ts'
 
 const { Category, Variant, Product } = db.orm.public
 
@@ -11,6 +12,7 @@ const RESTRICT_VIOLATION = { sqlState: '23001' }
 let angus: number, wagyu: number, mince: number, steak: number
 
 before(async () => {
+  await emptyDatabase()
   angus = (await Category.create({ name: 'أنجس' })).id
   wagyu = (await Category.create({ name: 'واجيو' })).id
   mince = (await Variant.create({ name: 'مفروم' })).id

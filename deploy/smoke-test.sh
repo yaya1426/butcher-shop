@@ -25,3 +25,5 @@ expect() {
 expect "store page" "https://$store/" 200 '<div id="root">' "$@"
 expect "API and database" "https://$store/api/health" 200 '"database":"ok"' "$@"
 expect "admin asks for a password" "https://$admin/" 401 '' "$@"
+# The store's address leads to the same API, without the password of the proxy.
+expect "admin API is closed to visitors" "https://$store/api/admin/products" 401 NOT_LOGGED_IN "$@"
