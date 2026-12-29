@@ -24,5 +24,18 @@
       { "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": "test" }] }
     ],
     "oxc/no-async-endpoint-handlers": "off"
-  }
+  },
+  "overrides": [
+    {
+      // Answers of the API are read as plain JSON in the tests.
+      "files": ["test/**"],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    }
+  ]
 }

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **الحالة** | To Do |
+| **الحالة** | In Progress |
 | **الجزء** | Backend + Admin |
 | **الـ branch** | `t02-admin-login` |
 | **المواصفات** | [auth.md](../auth.md)، و[database.md](../database.md) (`users` و`sessions`)، و[backend.md](../backend.md)، و[frontend.md](../frontend.md) |
@@ -92,3 +92,4 @@
 | التاريخ | الحالة | التفاصيل |
 | --- | --- | --- |
 | 2026-12-29 | To Do | الخطة اتكتبت، وسؤالين البيزنس اتجاوبوا |
+| 2026-12-29 | In Progress | التنفيذ بدأ على `t02-admin-login` |
