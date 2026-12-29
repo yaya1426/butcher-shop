@@ -44,6 +44,7 @@ export async function saveProductAction({ request, params }: ActionFunctionArgs)
   } catch (error) {
     return toActionError(error)
   }
-  // Back to the list as it was, with its filter.
-  return redirect(`/products${new URL(request.url).search}`)
+  // Back to the list as it was. After adding, only if the new product is in it.
+  const { search } = new URL(request.url)
+  return redirect(params.id || !search ? `/products${search}` : `/products?category=${readText(form, 'categoryId')}`)
 }

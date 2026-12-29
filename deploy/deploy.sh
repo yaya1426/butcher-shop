@@ -39,16 +39,10 @@ migrate() {
   return "$status"
 }
 
-# First deploy: generate the passwords. They exist only in this file on the VPS.
+# First deploy: generate the database password. It exists only in this file on the VPS.
 if [ ! -f .env ]; then
   echo "First deploy: creating .env"
-  admin_password=$(openssl rand -hex 12)
-  admin_password_hash=$(docker run --rm caddy:2-alpine caddy hash-password --plaintext "$admin_password")
-  cat > .env.next <<ENV
-POSTGRES_PASSWORD=$(openssl rand -hex 24)
-ADMIN_PASSWORD=$admin_password
-ADMIN_PASSWORD_HASH='$admin_password_hash'
-ENV
+  echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env.next
   mv .env.next .env
 fi
 

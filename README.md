@@ -90,13 +90,9 @@ docker compose -f docker-compose.dev.yml exec server npm test
 
 كل حاجة في `/docker/butcher-shop`. Caddy هو الوحيد المفتوح على الإنترنت (80 و443)، وبيطلّع شهادات HTTPS ويجددها لوحده.
 
-الباسوردات اتولدت على السيرفر في أول نشر، وموجودة في `.env` هناك بس. الـ admin بيطلب اسم المستخدم `admin` وباسورد، ولعرضه:
+باسورد قاعدة البيانات اتولد على السيرفر في أول نشر، وموجود في `.env` هناك بس.
 
-```bash
-ssh -i ~/.ssh/butcher_shop_deploy root@VPS_HOST "grep ^ADMIN_PASSWORD= /docker/butcher-shop/.env"
-```
-
-حساب الأدمن نفسه بيتعمل بالأمر ده، ومحتاج terminal عشان يسأل عن الباسورد:
+حساب الأدمن بيتعمل بالأمر ده، ومحتاج terminal عشان يسأل عن الباسورد:
 
 ```bash
 ssh -t -i ~/.ssh/butcher_shop_deploy root@VPS_HOST 'cd /docker/butcher-shop && docker compose exec server node dist/scripts/create-admin.js --name "الاسم" --email "name@example.com"'
