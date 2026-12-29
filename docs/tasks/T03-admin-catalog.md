@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **الحالة** | In Progress |
+| **الحالة** | Implemented |
 | **الجزء** | Backend + Admin |
 | **الـ branch** | `t03-admin-catalog` |
 | **المواصفات** | [product.md](../product.md) (الكتالوج)، و[auth.md](../auth.md) (الانتقال من الوضع الحالي)، و[architecture.md](../architecture.md) (الـ API) |
@@ -74,3 +74,4 @@
 | --- | --- | --- |
 | 2026-12-29 | To Do | الخطة اتكتبت |
 | 2026-12-29 | In Progress | الشغل بدأ على branch من main بعد نزول T02 |
+| 2026-12-29 | Implemented | الـ API والشاشات اتعملوا. typecheck وlint وbuild والاختبارات نجحوا، والشاشات اتجربت في المتصفح |

@@ -9,6 +9,12 @@
   cursor: pointer;
 }
 
+.link {
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+
 .button:disabled {
   opacity: 0.6;
   cursor: default;
@@ -23,7 +29,7 @@
   background: var(--color-brand);
 }
 
-.primary:hover:enabled {
+.primary:hover:not(:disabled) {
   background: var(--color-brand-dark);
 }
 
@@ -33,6 +39,6 @@
   border-color: var(--color-border);
 }
 
-.secondary:hover:enabled {
+.secondary:hover:not(:disabled) {
   border-color: var(--color-brand);
 }
