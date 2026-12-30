@@ -119,6 +119,22 @@ configs:
         }
       }
 
+      # Another project on this server, the demo of workshop-management-system. Its containers
+      # join the network "edge" by themselves. Without them only these two addresses fail.
+      workshops.${STORE_DOMAIN:?Set STORE_DOMAIN} {
+        encode
+        reverse_proxy workshops-demo-app:8080 {
+          lb_try_duration 30s
+        }
+      }
+
+      workshops-admin.${STORE_DOMAIN:?Set STORE_DOMAIN} {
+        encode
+        reverse_proxy workshops-demo-backoffice:8080 {
+          lb_try_duration 30s
+        }
+      }
+
 networks:
   # Gives the proxy an IPv6 address. Without one, everyone on IPv6 reaches it with the same
   # address: Docker's own. It is a second network because changing the settings of the
